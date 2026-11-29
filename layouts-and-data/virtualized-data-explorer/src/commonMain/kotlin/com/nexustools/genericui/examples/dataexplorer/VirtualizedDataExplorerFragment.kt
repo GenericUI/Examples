@@ -36,6 +36,7 @@ import com.nexustools.genericui.enums.ui.Orientation
 import com.nexustools.genericui.ext.dsl.bootstrap
 import com.nexustools.genericui.ext.dsl.style
 import com.nexustools.genericui.style.color.RgbaColor
+import com.nexustools.genericui.style.css.CssLength
 import kotlin.math.roundToInt
 
 /**
@@ -77,7 +78,7 @@ class VirtualizedDataExplorerFragment(
 
     val modeListButton: Button = Button("List View", BootstrapType.PRIMARY, BootstrapSize.SM).apply {
         id = "btn-mode-list"
-        widthPx = 88
+        style.width = CssLength.px(88)
         bootstrap {
             type = BootstrapType.PRIMARY
             size = BootstrapSize.SM
@@ -91,7 +92,7 @@ class VirtualizedDataExplorerFragment(
 
     val modeGridButton: Button = Button("Grid View", BootstrapType.SECONDARY, BootstrapSize.SM).apply {
         id = "btn-mode-grid"
-        widthPx = 88
+        style.width = CssLength.px(88)
         bootstrap {
             type = BootstrapType.SECONDARY
             size = BootstrapSize.SM
@@ -101,7 +102,7 @@ class VirtualizedDataExplorerFragment(
 
     val modeTreeButton: Button = Button("Tree View", BootstrapType.SECONDARY, BootstrapSize.SM).apply {
         id = "btn-mode-tree"
-        widthPx = 88
+        style.width = CssLength.px(88)
         bootstrap {
             type = BootstrapType.SECONDARY
             size = BootstrapSize.SM
@@ -114,7 +115,7 @@ class VirtualizedDataExplorerFragment(
         placeholder = "Filter 10,000 records by title, status, or #id..."
     ).apply {
         id = "input-filter"
-        widthPx = 330
+        style.width = CssLength.px(330)
         onValueChanged = { query ->
             applyFilter(query = query, category = selectedCategory)
         }
@@ -132,7 +133,7 @@ class VirtualizedDataExplorerFragment(
         selectedValue = CATEGORY_ALL
     ).apply {
         id = "select-category"
-        widthPx = 148
+        style.width = CssLength.px(148)
         onSelectionChanged = { category ->
             applyFilter(query = filterQuery, category = category)
         }
@@ -140,7 +141,7 @@ class VirtualizedDataExplorerFragment(
 
     val clearFilterButton: Button = Button("Reset Filter", BootstrapType.SECONDARY, BootstrapSize.SM, outline = false).apply {
         id = "btn-clear-filter"
-        widthPx = 104
+        style.width = CssLength.px(104)
         onClick = {
             filterTextField.value = ""
             categorySelect.selectedValue = CATEGORY_ALL
@@ -150,19 +151,19 @@ class VirtualizedDataExplorerFragment(
 
     val scrollTopButton: Button = Button("Scroll Top (0)", BootstrapType.INFO, BootstrapSize.SM).apply {
         id = "btn-scroll-top"
-        widthPx = 116
+        style.width = CssLength.px(116)
         onClick = { scrollToRecordIndex(0) }
     }
 
     val scrollMidButton: Button = Button("Jump #5000", BootstrapType.INFO, BootstrapSize.SM).apply {
         id = "btn-scroll-mid"
-        widthPx = 98
+        style.width = CssLength.px(98)
         onClick = { scrollToRecordIndex(5000) }
     }
 
     val scrollBottomButton: Button = Button("Jump End", BootstrapType.INFO, BootstrapSize.SM).apply {
         id = "btn-scroll-bottom"
-        widthPx = 86
+        style.width = CssLength.px(86)
         onClick = { scrollToRecordIndex((filteredRecords.size - 1).coerceAtLeast(0)) }
     }
 
@@ -191,7 +192,7 @@ class VirtualizedDataExplorerFragment(
         label = "Viewport Window: 0.2% of 10,000 rows"
     ).apply {
         id = "progress-viewport-window"
-        widthPx = 280
+        style.width = CssLength.px(280)
     }
 
     val departmentTreeView: TreeView<DatasetRecord> = TreeView<DatasetRecord>(
@@ -209,12 +210,12 @@ class VirtualizedDataExplorerFragment(
 
     val listColumnHeaderBar: HStack = HStack(gap = SpacingScale.S2).apply {
         addClass("explorer-column-header")
-        addChild(Label("NODE RECORD").apply { widthPx = 116 })
-        addChild(Label("DEPT").apply { widthPx = 78 })
-        addChild(Label("CLUSTER").apply { widthPx = 94 })
-        addChild(Label("LATENCY").apply { widthPx = 96 })
-        addChild(Label("LOAD %").apply { widthPx = 92 })
-        addChild(Label("STATUS").apply { widthPx = 78 })
+        addChild(Label("NODE RECORD").apply { style.width = CssLength.px(116) })
+        addChild(Label("DEPT").apply { style.width = CssLength.px(78) })
+        addChild(Label("CLUSTER").apply { style.width = CssLength.px(94) })
+        addChild(Label("LATENCY").apply { style.width = CssLength.px(96) })
+        addChild(Label("LOAD %").apply { style.width = CssLength.px(92) })
+        addChild(Label("STATUS").apply { style.width = CssLength.px(78) })
     }
 
     val lazyList: LazyList = LazyList(
@@ -286,7 +287,7 @@ class VirtualizedDataExplorerFragment(
         val rootStack = VStack(gap = SpacingScale.S2)
 
         val headerRow = HStack(gap = SpacingScale.S2).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
             addChild(Heading("Virtualized Data Explorer (10,000 Rows)", level = 4))
             addChild(activeModeBadge)
             addChild(Badge("O(1) ViewHolder Recycling", BootstrapType.INFO, pill = true))
@@ -295,7 +296,7 @@ class VirtualizedDataExplorerFragment(
         }
 
         val controlsBar = HStack(gap = SpacingScale.S2).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
             addClass("explorer-toolbar")
             bootstrap {
                 padding = SpacingScale.S2
@@ -313,7 +314,7 @@ class VirtualizedDataExplorerFragment(
         }
 
         val telemetryBar = HStack(gap = SpacingScale.S2).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
             addClass("explorer-telemetry-bar")
             bootstrap {
                 padding = SpacingScale.S2
@@ -351,7 +352,7 @@ class VirtualizedDataExplorerFragment(
         }
 
         val inspectorBadgesRow = HStack(gap = SpacingScale.S1).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
             addChild(inspectorNodeBadge)
             addChild(inspectorCategoryBadge)
             addChild(inspectorStatusBadge)
@@ -409,9 +410,9 @@ class VirtualizedDataExplorerFragment(
         treeView.isVisible = (mode == ExplorerViewMode.TREE)
         listColumnHeaderBar.isVisible = (mode == ExplorerViewMode.LIST)
 
-        modeListButton.getBootstrap().type = if (mode == ExplorerViewMode.LIST) BootstrapType.PRIMARY else BootstrapType.SECONDARY
-        modeGridButton.getBootstrap().type = if (mode == ExplorerViewMode.GRID) BootstrapType.PRIMARY else BootstrapType.SECONDARY
-        modeTreeButton.getBootstrap().type = if (mode == ExplorerViewMode.TREE) BootstrapType.PRIMARY else BootstrapType.SECONDARY
+        modeListButton.bootstrap.type = if (mode == ExplorerViewMode.LIST) BootstrapType.PRIMARY else BootstrapType.SECONDARY
+        modeGridButton.bootstrap.type = if (mode == ExplorerViewMode.GRID) BootstrapType.PRIMARY else BootstrapType.SECONDARY
+        modeTreeButton.bootstrap.type = if (mode == ExplorerViewMode.TREE) BootstrapType.PRIMARY else BootstrapType.SECONDARY
         activeModeBadge.text = "Mode: ${mode.name}"
 
         activeWindow = when (mode) {
@@ -625,25 +626,25 @@ class VirtualizedDataExplorerFragment(
             outline = false
         ).apply {
             id = "btn-select-record-${record.id}"
-            widthPx = 116
+            style.width = CssLength.px(116)
             onClick = { selectRecord(record) }
         }
         val categoryBadge = Badge(record.category, BootstrapType.INFO, pill = true).apply {
-            widthPx = 78
+            style.width = CssLength.px(78)
         }
         val clusterZone = "us-e${(record.id % 4) + 1}/c${(record.id % 8) + 1}"
         val clusterLabel = Label(clusterZone).apply {
-            widthPx = 94
+            style.width = CssLength.px(94)
         }
         val latencyLabel = Label("${record.latencyMs} ms (idx $index)").apply {
-            widthPx = 96
+            style.width = CssLength.px(96)
         }
         val loadPct = 22 + ((record.id * 13) % 72)
         val loadBar = ProgressBar(
             progress = loadPct / 100f,
             label = "$loadPct%"
         ).apply {
-            widthPx = 92
+            style.width = CssLength.px(92)
         }
         val statusBadge = Badge(
             record.status,
@@ -654,7 +655,7 @@ class VirtualizedDataExplorerFragment(
                 else -> BootstrapType.SECONDARY
             }
         ).apply {
-            widthPx = 78
+            style.width = CssLength.px(78)
         }
         row.addChild(selectBtn)
         row.addChild(categoryBadge)
@@ -716,7 +717,7 @@ class VirtualizedDataExplorerFragment(
             inspectorNodeBadge.text = "#${inspected.id} ${inspected.title}"
             inspectorCategoryBadge.text = inspected.category
             inspectorStatusBadge.text = inspected.status
-            inspectorStatusBadge.type = when (inspected.status) {
+            inspectorStatusBadge.bootstrap.type = when (inspected.status) {
                 "HEALTHY" -> BootstrapType.SUCCESS
                 "DEGRADED" -> BootstrapType.WARNING
                 "SYNCING" -> BootstrapType.INFO
@@ -729,7 +730,7 @@ class VirtualizedDataExplorerFragment(
             val headroom = (100 - (latFrac * 100).roundToInt()).coerceAtLeast(0)
             inspectorLatencyBar.progress = latFrac
             inspectorLatencyBar.label = "${inspected.latencyMs} ms ($headroom% SLA Headroom)"
-            inspectorLatencyBar.type = if (inspected.latencyMs > 180) BootstrapType.WARNING else BootstrapType.SUCCESS
+            inspectorLatencyBar.bootstrap.type = if (inspected.latencyMs > 180) BootstrapType.WARNING else BootstrapType.SUCCESS
 
             val loadPct = 22 + ((inspected.id * 13) % 72)
             inspectorLoadLabel.text = "Compute & I/O Utilization: $loadPct%"

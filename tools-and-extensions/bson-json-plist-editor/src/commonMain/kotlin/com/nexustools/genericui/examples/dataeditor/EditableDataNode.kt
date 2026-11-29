@@ -1,6 +1,6 @@
 package com.nexustools.genericui.examples.dataeditor
 
-import com.nexustools.genericui.component.system.PreferenceElement
+import com.nexustools.knode.codecs.BinaryValue
 
 /**
  * Mutable tree node model representing an editable branch (`OBJECT`, `MAP`, `ARRAY`) or leaf
@@ -22,31 +22,31 @@ class EditableDataNode(
         get() = children.size
 
     /**
-     * Converts this mutable node tree losslessly into a [PreferenceElement] AST.
+     * Converts this mutable node tree losslessly into a [BinaryValue] AST.
      */
-    fun toPreferenceElement(): PreferenceElement = when (valueType) {
+    fun toBinaryValue(): BinaryValue = when (valueType) {
         DataNodeValueType.OBJECT -> {
-            val map = LinkedHashMap<String, PreferenceElement>(children.size)
+            val map = LinkedHashMap<String, BinaryValue>(children.size)
             for (child in children) {
-                map[child.keyOrIndex] = child.toPreferenceElement()
+                map[child.keyOrIndex] = child.toBinaryValue()
             }
-            PreferenceElement.ofObject(map)
+            BinaryValue.ofObject(map)
         }
         DataNodeValueType.MAP -> {
-            val map = LinkedHashMap<String, PreferenceElement>(children.size)
+            val map = LinkedHashMap<String, BinaryValue>(children.size)
             for (child in children) {
-                map[child.keyOrIndex] = child.toPreferenceElement()
+                map[child.keyOrIndex] = child.toBinaryValue()
             }
-            PreferenceElement.ofMap(map)
+            BinaryValue.ofMap(map)
         }
         DataNodeValueType.ARRAY -> {
-            val list = ArrayList<PreferenceElement>(children.size)
+            val list = ArrayList<BinaryValue>(children.size)
             for (child in children) {
-                list.add(child.toPreferenceElement())
+                list.add(child.toBinaryValue())
             }
-            PreferenceElement.ofArray(list)
+            BinaryValue.ofArray(list)
         }
-        else -> valueType.toPreferenceElement(primitiveText)
+        else -> valueType.toBinaryValue(primitiveText)
     }
 
     /**
@@ -384,13 +384,13 @@ class EditableDataNode(
         internal fun nextNodeCounter(): Long = ++nodeCounter
 
         /**
-         * Builds an [EditableDataNode] tree from a [PreferenceElement] AST.
+         * Builds an [EditableDataNode] tree from a [BinaryValue] AST.
          */
-        fun fromPreferenceElement(
-            element: PreferenceElement,
+        fun fromBinaryValue(
+            element: BinaryValue,
             keyOrIndex: String = "root"
         ): EditableDataNode {
-            val type = DataNodeValueType.fromPreferenceElement(element)
+            val type = DataNodeValueType.fromBinaryValue(element)
             val primitive = DataNodeValueType.extractPrimitiveText(element)
             val node = EditableDataNode(
                 keyOrIndex = keyOrIndex,
@@ -400,12 +400,12 @@ class EditableDataNode(
             when (type) {
                 DataNodeValueType.OBJECT, DataNodeValueType.MAP -> {
                     for ((k, v) in element.mapEntries) {
-                        node.children.add(fromPreferenceElement(v, keyOrIndex = k))
+                        node.children.add(fromBinaryValue(v, keyOrIndex = k))
                     }
                 }
                 DataNodeValueType.ARRAY -> {
                     element.arrayElements.forEachIndexed { idx, item ->
-                        node.children.add(fromPreferenceElement(item, keyOrIndex = "[$idx]"))
+                        node.children.add(fromBinaryValue(item, keyOrIndex = "[$idx]"))
                     }
                 }
                 else -> Unit

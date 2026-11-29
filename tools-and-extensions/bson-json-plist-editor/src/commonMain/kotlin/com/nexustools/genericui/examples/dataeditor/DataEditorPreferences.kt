@@ -1,9 +1,9 @@
 package com.nexustools.genericui.examples.dataeditor
 
-import com.nexustools.genericui.component.system.PreferenceElement
-import com.nexustools.genericui.component.system.PreferenceObjectCodec
-import com.nexustools.genericui.component.system.PreferenceSerializable
 import com.nexustools.genericui.component.system.PreferenceStore
+import com.nexustools.knode.codecs.BinaryObjectCodec
+import com.nexustools.knode.codecs.BinarySerializableObject
+import com.nexustools.knode.codecs.BinaryValue
 
 /**
  * Persisted user preferences for the visual BSON / JSON / Binary Plist Editor stored via [PreferenceStore].
@@ -13,9 +13,9 @@ data class DataEditorPreferences(
     val showTypeBadges: Boolean = true,
     val showByteSizeMetrics: Boolean = true,
     val recentFileNames: List<String> = emptyList()
-) : PreferenceSerializable {
+) : BinarySerializableObject {
 
-    override fun toPreferenceMap(): Map<String, Any?> = linkedMapOf(
+    override fun toBinaryMap(): Map<String, Any?> = linkedMapOf(
         "prettyPrintIndent" to prettyPrintIndent,
         "showTypeBadges" to showTypeBadges,
         "showByteSizeMetrics" to showByteSizeMetrics,
@@ -45,12 +45,12 @@ data class DataEditorPreferences(
         }
 
         fun registerFactory() {
-            PreferenceObjectCodec.registerObjectFactory(DataEditorPreferences::class) { fields ->
+            BinaryObjectCodec.registerObjectFactory(DataEditorPreferences::class) { fields ->
                 fromElementMap(fields)
             }
         }
 
-        fun fromElementMap(fields: Map<String, PreferenceElement>): DataEditorPreferences {
+        fun fromElementMap(fields: Map<String, BinaryValue>): DataEditorPreferences {
             val indent = fields["prettyPrintIndent"]?.asInt(2)?.coerceIn(1, 8) ?: 2
             val showBadges = fields["showTypeBadges"]?.asBoolean(true) ?: true
             val showMetrics = fields["showByteSizeMetrics"]?.asBoolean(true) ?: true

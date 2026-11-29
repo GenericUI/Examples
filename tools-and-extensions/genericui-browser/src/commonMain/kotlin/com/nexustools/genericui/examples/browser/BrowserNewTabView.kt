@@ -58,7 +58,7 @@ class BrowserNewTabView(
     ).apply {
         id = "$idPrefix-search-btn"
         addClass("browser-newtab-search-btn")
-        minWidthPx = 88
+        style.minWidth = CssLength.px(88)
     }
 
     val newTabActionButton: StyledButton = StyledButton(
@@ -69,7 +69,7 @@ class BrowserNewTabView(
         id = "$idPrefix-open-btn"
         addClass("browser-newtab-open-btn")
         isVisible = showNewTabButton
-        minWidthPx = 104
+        style.minWidth = CssLength.px(104)
     }
 
     val bookmarksHeaderLabel: Label = Label("Saved Bookmarks").apply {
@@ -78,26 +78,28 @@ class BrowserNewTabView(
     }
 
     val bookmarksContainer: FlexBox = FlexBox().apply {
-        flexDirection = FlexDirection.ROW
-        flexWrap = FlexWrap.WRAP
-        justifyContent = JustifyContent.CENTER
-        alignItems = AlignItems.CENTER
+        bootstrap.apply {
+            flexDirection = FlexDirection.ROW
+            flexWrap = FlexWrap.WRAP
+            justifyContent = JustifyContent.CENTER
+            alignItems = AlignItems.CENTER
+        }
         addClass("browser-newtab-bookmarks-grid", "gap-2")
-        getStyle().apply {
-            setWidth(CssLength.PERCENT_100)
-            setMaxWidthPx(640)
-            setGap(CssLength.px(10))
+        style.apply {
+            width = CssLength.PERCENT_100
+            maxWidth = CssLength.px(640)
+            gap = CssLength.px(10)
         }
         isVisible = initialBookmarks.isNotEmpty()
     }
 
     val contentCard: Card = Card().apply {
         addClass("browser-newtab-card")
-        getStyle().apply {
-            setWidth(CssLength.PERCENT_100)
-            setMaxWidthPx(720)
-            setPadding(CssEdgeLengths.px(36, 32, 36, 32))
-            setBorderRadius(CssCornerRadii.px(20))
+        style.apply {
+            width = CssLength.PERCENT_100
+            maxWidth = CssLength.px(720)
+            padding = CssEdgeLengths.px(36, 32, 36, 32)
+            borderRadius = CssCornerRadii.px(20)
         }
     }
 
@@ -112,29 +114,33 @@ class BrowserNewTabView(
 
     init {
         addClass("browser-newtab-page")
-        alignItems = AlignItems.CENTER
-        justifyContent = JustifyContent.CENTER
-        getStyle().apply {
-            setPadding(CssEdgeLengths.px(28, 24, 28, 24))
-            setFlexGrow(1f)
+        bootstrap.apply {
+            alignItems = AlignItems.CENTER
+            justifyContent = JustifyContent.CENTER
+        }
+        style.apply {
+            padding = CssEdgeLengths.px(28, 24, 28, 24)
+            flexGrow = 1f
         }
 
         val cardStack = VStack(gapPx = 16).apply {
-            alignItems = AlignItems.CENTER
-            getStyle().setWidth(CssLength.PERCENT_100)
+            bootstrap.alignItems = AlignItems.CENTER
+            style.width = CssLength.PERCENT_100
         }
         cardStack.addChild(brandHeading)
         cardStack.addChild(subtitleLabel)
 
         val searchRow = HStack(gapPx = 8).apply {
-            alignItems = AlignItems.CENTER
-            justifyContent = JustifyContent.CENTER
-            flexWrap = FlexWrap.WRAP
+            bootstrap.apply {
+                alignItems = AlignItems.CENTER
+                justifyContent = JustifyContent.CENTER
+                flexWrap = FlexWrap.WRAP
+            }
             addClass("browser-newtab-search-row")
-            getStyle().apply {
-                setWidth(CssLength.PERCENT_100)
-                setMaxWidthPx(640)
-                setMargin(CssEdgeLengths.px(4, 0, 4, 0))
+            style.apply {
+                width = CssLength.PERCENT_100
+                maxWidth = CssLength.px(640)
+                margin = CssEdgeLengths.px(4, 0, 4, 0)
             }
         }
         searchRow.addChild(searchField)

@@ -1,8 +1,8 @@
 package com.nexustools.genericui.examples.browser
 
-import com.nexustools.genericui.component.system.PreferenceElement
-import com.nexustools.genericui.component.system.PreferenceObjectCodec
-import com.nexustools.genericui.component.system.PreferenceSerializable
+import com.nexustools.knode.codecs.BinaryObjectCodec
+import com.nexustools.knode.codecs.BinarySerializableObject
+import com.nexustools.knode.codecs.BinaryValue
 
 /**
  * Represents a visited URL entry in a tab's or session's navigation history.
@@ -11,9 +11,9 @@ data class BrowserHistoryEntry(
     val url: String,
     val title: String,
     val sequenceNumber: Long = 0L
-) : PreferenceSerializable {
+) : BinarySerializableObject {
 
-    override fun toPreferenceMap(): Map<String, Any?> = linkedMapOf(
+    override fun toBinaryMap(): Map<String, Any?> = linkedMapOf(
         "url" to url,
         "title" to title,
         "sequenceNumber" to sequenceNumber
@@ -25,7 +25,7 @@ data class BrowserHistoryEntry(
         }
 
         fun registerFactory() {
-            PreferenceObjectCodec.registerObjectFactory(BrowserHistoryEntry::class) { fields ->
+            BinaryObjectCodec.registerObjectFactory(BrowserHistoryEntry::class) { fields ->
                 BrowserHistoryEntry(
                     url = fields["url"]?.asString("") ?: "",
                     title = fields["title"]?.asString("") ?: "",

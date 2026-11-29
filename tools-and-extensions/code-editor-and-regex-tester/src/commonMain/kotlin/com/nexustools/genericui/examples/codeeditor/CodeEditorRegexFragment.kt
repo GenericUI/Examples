@@ -37,7 +37,9 @@ import com.nexustools.genericui.ext.codeeditor.CodeLanguage
 import com.nexustools.genericui.ext.codeeditor.CursorPosition
 import com.nexustools.genericui.ext.codeeditor.IdeCodeEditor
 import com.nexustools.genericui.ext.codeeditor.TextRange
+import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.style.css.CssEdgeLengths
+import com.nexustools.genericui.style.css.CssLength
 
 /**
  * Primary [Fragment] combining `:extensions:ui:codeeditor` ([IdeCodeEditor] and [CodeLanguage])
@@ -81,7 +83,7 @@ class CodeEditorRegexFragment(
         selectedValue = CodeLanguage.KOTLIN.name
     ).apply {
         id = "select-language"
-        widthPx = 135
+        style.width = CssLength.px(135)
     }
 
     val editorThemeSelect: Select = Select(
@@ -94,7 +96,7 @@ class CodeEditorRegexFragment(
         selectedValue = "DARK_IDE"
     ).apply {
         id = "select-editor-theme"
-        widthPx = 120
+        style.width = CssLength.px(120)
     }
 
     val snippetPresetSelect: Select = Select(
@@ -102,7 +104,7 @@ class CodeEditorRegexFragment(
         selectedValue = CodeSnippetPreset.BUILT_IN_PRESETS.first().id
     ).apply {
         id = "select-snippet-preset"
-        widthPx = 225
+        style.width = CssLength.px(225)
     }
 
     val snippetTitleInput: TextField = TextField(
@@ -110,7 +112,7 @@ class CodeEditorRegexFragment(
         placeholder = "Custom snippet title..."
     ).apply {
         id = "input-snippet-title"
-        widthPx = 225
+        style.width = CssLength.px(225)
     }
 
     val saveSnippetButton: Button = Button(
@@ -225,7 +227,7 @@ class CodeEditorRegexFragment(
     val statusBar: StatusBar = StatusBar()
     val statusMessageLabel: Label = Label("Ready").apply {
         id = "label-status-bar"
-        widthPx = 900
+        style.width = CssLength.px(900)
     }
 
     init {
@@ -268,12 +270,12 @@ class CodeEditorRegexFragment(
 
         // 1. Top Toolbar
         topToolbar.addClass("regex-toolbar")
-        topToolbar.getStyle().apply {
+        topToolbar.style.apply {
             padding = CssEdgeLengths.px(6, 10)
-            borderRadiusPx = 8f
+            borderRadius = CssCornerRadii.px(8)
         }
-        codeEditor.getStyle().apply {
-            borderRadiusPx = 6f
+        codeEditor.style.apply {
+            borderRadius = CssCornerRadii.px(6)
         }
         topToolbar.addChild(Label("Language:"))
         topToolbar.addChild(languageSelect)
@@ -291,7 +293,7 @@ class CodeEditorRegexFragment(
         editorCard.addClass("editor-pane-card")
         val editorStack = VStack(gap = SpacingScale.S2)
         val editorMetaRow = HStack(gap = SpacingScale.S2).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         editorMetaRow.addChild(Label("Active Syntax:"))
         editorMetaRow.addChild(activeLanguageBadge)
@@ -309,7 +311,7 @@ class CodeEditorRegexFragment(
         val regexFormStack = VStack(gap = SpacingScale.S2)
 
         val patternRow = HStack(gap = SpacingScale.S2).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         patternRow.addChild(Label("Pattern:"))
         patternRow.addChild(regexPatternInput)
@@ -317,7 +319,7 @@ class CodeEditorRegexFragment(
         regexFormStack.addChild(patternRow)
 
         val flagsRow = HStack(gap = SpacingScale.S2).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         flagsRow.addChild(ignoreCaseCheckBox)
         flagsRow.addChild(multilineCheckBox)
@@ -512,7 +514,7 @@ class CodeEditorRegexFragment(
             lastRegexMatches = emptyList()
             lastRegexError = null
             matchCountBadge.text = "0 matches"
-            matchCountBadge.getBootstrap().type = BootstrapType.SECONDARY
+            matchCountBadge.bootstrap.type = BootstrapType.SECONDARY
             regexStatusLabel.text = "Enter a regular expression pattern to evaluate."
             captureGroupsTable.setRows(emptyList())
             matchesListStack.clearChildren()
@@ -534,7 +536,7 @@ class CodeEditorRegexFragment(
             lastRegexMatches = emptyList()
             lastRegexError = ex.message ?: "Invalid regular expression"
             matchCountBadge.text = "0 matches"
-            matchCountBadge.getBootstrap().type = BootstrapType.DANGER
+            matchCountBadge.bootstrap.type = BootstrapType.DANGER
             regexStatusLabel.text = "Regex syntax error: $lastRegexError"
             captureGroupsTable.setRows(emptyList())
             matchesListStack.clearChildren()
@@ -584,7 +586,7 @@ class CodeEditorRegexFragment(
         codeEditor.setDiagnostics(diagnostics)
 
         matchCountBadge.text = "${records.size} matches"
-        matchCountBadge.getBootstrap().type = if (records.isNotEmpty()) BootstrapType.SUCCESS else BootstrapType.WARNING
+        matchCountBadge.bootstrap.type = if (records.isNotEmpty()) BootstrapType.SUCCESS else BootstrapType.WARNING
         regexStatusLabel.text = "Evaluated /${patternText}/ (${records.size} matches found)"
 
         val tableRows = records.map { rec ->
@@ -608,7 +610,7 @@ class CodeEditorRegexFragment(
         matchesListStack.clearChildren()
         for (rec in records) {
             val row = HStack(gap = SpacingScale.S1).apply {
-                flexWrap = FlexWrap.WRAP
+                bootstrap.flexWrap = FlexWrap.WRAP
             }
             row.addChild(Badge("#${rec.matchIndex + 1}", type = BootstrapType.PRIMARY, pill = true))
             row.addChild(Badge(rec.rangeText, type = BootstrapType.SECONDARY))

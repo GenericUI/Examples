@@ -41,7 +41,9 @@ import com.nexustools.genericui.ext.media.MediaExtension
 import com.nexustools.genericui.nativeimpl.media.AudioAnalyzerNativeImpl
 import com.nexustools.genericui.enums.css.CssCursor
 import com.nexustools.genericui.style.color.RgbaColor
+import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.style.css.CssEdgeLengths
+import com.nexustools.genericui.style.css.CssLength
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.log10
@@ -128,7 +130,7 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         selectedValue = VisualizerDisplayMode.FFT_SPECTRUM_BARS.name
     ).apply {
         id = "select-viz-mode"
-        widthPx = 220
+        style.width = CssLength.px(220)
     }
 
     val playbackStateBadge: Badge = Badge(
@@ -137,7 +139,7 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         pill = true
     ).apply {
         id = "badge-playback-state"
-        widthPx = 74
+        style.width = CssLength.px(74)
     }
 
     val playbackTimeBadge: Badge = Badge(
@@ -146,7 +148,7 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         pill = true
     ).apply {
         id = "badge-playback-time"
-        widthPx = 62
+        style.width = CssLength.px(62)
     }
 
     // Main Split Workspace
@@ -168,7 +170,7 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         pill = true
     ).apply {
         id = "badge-active-viz-mode"
-        widthPx = 216
+        style.width = CssLength.px(216)
     }
 
     val subtitleCueBadge: Badge = Badge(
@@ -177,7 +179,7 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         pill = false
     ).apply {
         id = "badge-subtitle-cue"
-        widthPx = 410
+        style.width = CssLength.px(410)
     }
 
     // Right Inspector: Real-time AudioEnergyBands Meters & MediaCapabilitiesReport Table
@@ -187,7 +189,7 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         pill = true
     ).apply {
         id = "badge-bass"
-        widthPx = 78
+        style.width = CssLength.px(78)
     }
 
     val midBadge: Badge = Badge(
@@ -196,7 +198,7 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         pill = true
     ).apply {
         id = "badge-mid"
-        widthPx = 74
+        style.width = CssLength.px(74)
     }
 
     val trebleBadge: Badge = Badge(
@@ -205,7 +207,7 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         pill = true
     ).apply {
         id = "badge-treble"
-        widthPx = 90
+        style.width = CssLength.px(90)
     }
 
     val rmsBadge: Badge = Badge(
@@ -214,7 +216,7 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         pill = true
     ).apply {
         id = "badge-rms"
-        widthPx = 148
+        style.width = CssLength.px(148)
     }
 
     val bassMeterBar: ProgressBar = ProgressBar(progress = 0f).apply {
@@ -233,7 +235,7 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         pill = true
     ).apply {
         id = "badge-codec-backend"
-        widthPx = 290
+        style.width = CssLength.px(290)
     }
 
     val capabilitiesTable: Table = Table().apply {
@@ -242,11 +244,11 @@ class AudioSpectrumVisualizerFragment : Fragment() {
     }
 
     val statusBar: StatusBar = StatusBar().apply {
-        heightPx = 28
+        style.height = CssLength.px(28)
     }
     val statusMessageLabel: Label = Label("Ready").apply {
         id = "label-status-bar"
-        widthPx = 780
+        style.width = CssLength.px(780)
     }
 
     init {
@@ -319,26 +321,26 @@ class AudioSpectrumVisualizerFragment : Fragment() {
 
         // 1. Top Transport Toolbar (direct children so Toolbar distributes controls across the full width)
         topToolbar.addClass("transport-toolbar")
-        topToolbar.heightPx = 38
-        topToolbar.getStyle().apply {
+        topToolbar.style.apply {
+            height = CssLength.px(38)
             padding = CssEdgeLengths.px(6, 10)
-            borderRadiusPx = 8f
+            borderRadius = CssCornerRadii.px(8)
         }
-        visualizerCanvas.getStyle().apply {
-            borderRadiusPx = 8f
-            setCursor(CssCursor.CROSSHAIR)
+        visualizerCanvas.style.apply {
+            borderRadius = CssCornerRadii.px(8)
+            cursor = CssCursor.CROSSHAIR
         }
         topToolbar.addChild(playPauseButton)
         topToolbar.addChild(synthChordButton)
         topToolbar.addChild(seekForwardButton)
         topToolbar.addChild(resetTransportButton)
-        topToolbar.addChild(Label("Visualizer Mode:").apply { widthPx = 104 })
+        topToolbar.addChild(Label("Visualizer Mode:").apply { style.width = CssLength.px(104) })
         topToolbar.addChild(modeSelect)
         topToolbar.addChild(playbackStateBadge)
         topToolbar.addChild(playbackTimeBadge)
         topToolbar.addChild(
             Badge(text = "FFT: 2048-pt | 44.1 kHz", type = BootstrapType.INFO, pill = true).apply {
-                widthPx = 156
+                style.width = CssLength.px(156)
             }
         )
         rootStack.addChild(topToolbar)
@@ -348,19 +350,19 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         val canvasCard = Card("Real-Time 64-Band FFT & Waveform Stage")
         canvasCard.addClass("canvas-stage-card")
         val stageHeaderRow = HStack(gap = SpacingScale.S2).apply {
-            heightPx = 26
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(26)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        stageHeaderRow.addChild(Label("Active Renderer:").apply { widthPx = 106 })
+        stageHeaderRow.addChild(Label("Active Renderer:").apply { style.width = CssLength.px(106) })
         stageHeaderRow.addChild(activeModeBadge)
         stageHeaderRow.addChild(
             Badge(text = "64 Log Bands", type = BootstrapType.SECONDARY, pill = true).apply {
-                widthPx = 92
+                style.width = CssLength.px(92)
             }
         )
         stageHeaderRow.addChild(
             Badge(text = "Window: Hann", type = BootstrapType.DARK, pill = true).apply {
-                widthPx = 92
+                style.width = CssLength.px(92)
             }
         )
         canvasCard.addChild(stageHeaderRow)
@@ -368,35 +370,35 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         leftStack.addChild(canvasCard)
 
         val subtitleCard = Card("Synchronized WebVTT / SRT Subtitle Cue Inspector").apply {
-            heightPx = 96
+            style.height = CssLength.px(96)
         }
         subtitleCard.addClass("subtitle-inspector-card")
         val subtitleRow = HStack(gap = SpacingScale.S2).apply {
-            heightPx = 26
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(26)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        subtitleRow.addChild(Label("Active Cue:").apply { widthPx = 76 })
+        subtitleRow.addChild(Label("Active Cue:").apply { style.width = CssLength.px(76) })
         subtitleRow.addChild(subtitleCueBadge)
         subtitleCard.addChild(subtitleRow)
 
         val cueScheduleRow = HStack(gap = SpacingScale.S2).apply {
-            heightPx = 24
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(24)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        cueScheduleRow.addChild(Label("Cue Track:").apply { widthPx = 76 })
+        cueScheduleRow.addChild(Label("Cue Track:").apply { style.width = CssLength.px(76) })
         cueScheduleRow.addChild(
             Badge(text = "1.0s-4.5s: cue-intro", type = BootstrapType.DARK, pill = true).apply {
-                widthPx = 140
+                style.width = CssLength.px(140)
             }
         )
         cueScheduleRow.addChild(
             Badge(text = "5.0s-9.5s: cue-fft", type = BootstrapType.DARK, pill = true).apply {
-                widthPx = 128
+                style.width = CssLength.px(128)
             }
         )
         cueScheduleRow.addChild(
             Badge(text = "10.0s-15.0s: cue-gpu", type = BootstrapType.DARK, pill = true).apply {
-                widthPx = 140
+                style.width = CssLength.px(140)
             }
         )
         subtitleCard.addChild(cueScheduleRow)
@@ -406,12 +408,12 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         val rightStack = VStack(gap = SpacingScale.S2)
 
         val metersCard = Card("Decomposed AudioEnergyBands Telemetry").apply {
-            heightPx = 208
+            style.height = CssLength.px(208)
         }
         metersCard.addClass("energy-meters-card")
         val badgesRow = HStack(gap = SpacingScale.S2).apply {
-            heightPx = 26
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(26)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         badgesRow.addChild(bassBadge)
         badgesRow.addChild(midBadge)
@@ -429,10 +431,10 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         val capabilitiesCard = Card("Platform MediaCapabilitiesReport Inspector")
         capabilitiesCard.addClass("codec-capabilities-card")
         val capHeaderRow = HStack(gap = SpacingScale.S2).apply {
-            heightPx = 26
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(26)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        capHeaderRow.addChild(Label("Decode Pipeline:").apply { widthPx = 106 })
+        capHeaderRow.addChild(Label("Decode Pipeline:").apply { style.width = CssLength.px(106) })
         capHeaderRow.addChild(codecBackendBadge)
         capabilitiesCard.addChild(capHeaderRow)
         capabilitiesTable.setColumns(
@@ -583,9 +585,9 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         if (isTransportPlaying) {
             audioPlayer.play()
             playPauseButton.text = "Pause"
-            playPauseButton.getBootstrap().type = BootstrapType.WARNING
+            playPauseButton.bootstrap.type = BootstrapType.WARNING
             playbackStateBadge.text = "PLAYING"
-            playbackStateBadge.getBootstrap().type = BootstrapType.SUCCESS
+            playbackStateBadge.bootstrap.type = BootstrapType.SUCCESS
             if (playbackPositionSeconds == 0.0) {
                 seekToSeconds(1.5)
             }
@@ -596,9 +598,9 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         } else {
             audioPlayer.pause()
             playPauseButton.text = "Play"
-            playPauseButton.getBootstrap().type = BootstrapType.SUCCESS
+            playPauseButton.bootstrap.type = BootstrapType.SUCCESS
             playbackStateBadge.text = "PAUSED"
-            playbackStateBadge.getBootstrap().type = BootstrapType.SECONDARY
+            playbackStateBadge.bootstrap.type = BootstrapType.SECONDARY
             statusMessageLabel.text = "Playback paused at ${formatSeconds(playbackPositionSeconds)}."
         }
         return isTransportPlaying
@@ -624,9 +626,9 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         playbackPositionSeconds = 0.0
         audioPlayer.stop()
         playPauseButton.text = "Play"
-        playPauseButton.getBootstrap().type = BootstrapType.SUCCESS
+        playPauseButton.bootstrap.type = BootstrapType.SUCCESS
         playbackStateBadge.text = "STOPPED"
-        playbackStateBadge.getBootstrap().type = BootstrapType.SECONDARY
+        playbackStateBadge.bootstrap.type = BootstrapType.SECONDARY
         playbackTimeBadge.text = "0.0s"
         updateSubtitleForTimestamp(0.0)
         statusMessageLabel.text = "Transport reset to 0.0s."
@@ -725,10 +727,10 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         val activeCue = subtitleCues.firstOrNull { it.isActiveAt(timeSeconds) }
         if (activeCue != null) {
             subtitleCueBadge.text = "[${activeCue.id}] ${activeCue.text}"
-            subtitleCueBadge.getBootstrap().type = BootstrapType.INFO
+            subtitleCueBadge.bootstrap.type = BootstrapType.INFO
         } else {
             subtitleCueBadge.text = "No active subtitle cue at ${formatSeconds(timeSeconds)}"
-            subtitleCueBadge.getBootstrap().type = BootstrapType.SECONDARY
+            subtitleCueBadge.bootstrap.type = BootstrapType.SECONDARY
         }
         return activeCue
     }
@@ -743,7 +745,7 @@ class AudioSpectrumVisualizerFragment : Fragment() {
         midBadge.text = "Mid: $midPct%"
         trebleBadge.text = "Treble: $treblePct%"
         rmsBadge.text = "RMS: $rmsPct% | Beat: ${if (bands.peakBeatDetected) "PEAK" else "IDLE"}"
-        rmsBadge.getBootstrap().type = if (bands.peakBeatDetected) BootstrapType.SUCCESS else BootstrapType.SECONDARY
+        rmsBadge.bootstrap.type = if (bands.peakBeatDetected) BootstrapType.SUCCESS else BootstrapType.SECONDARY
 
         bassMeterBar.progress = bands.bass.coerceIn(0f, 1f)
         midMeterBar.progress = bands.mid.coerceIn(0f, 1f)

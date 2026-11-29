@@ -113,7 +113,9 @@ import com.nexustools.genericui.component.surface.Accordion
 import com.nexustools.genericui.component.surface.AccordionItem
 import com.nexustools.genericui.component.surface.Card
 import com.nexustools.genericui.component.surface.CollapsiblePanel
+import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.style.css.CssEdgeLengths
+import com.nexustools.genericui.style.css.CssLength
 import com.nexustools.genericui.component.surface.Jumbotron
 import com.nexustools.genericui.component.surface.ListGroup
 import com.nexustools.genericui.component.surface.ListGroupItem
@@ -520,13 +522,15 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
         val topBar = HStack(gap = SpacingScale.S2).apply {
             id = "outer-shell-topbar"
             addClass("outer-shell-topbar")
-            heightPx = 32
-            alignItems = AlignItems.CENTER
-            justifyContent = JustifyContent.BETWEEN
-            flexWrap = FlexWrap.WRAP
-            getStyle().apply {
+            style.height = CssLength.px(32)
+            bootstrap.apply {
+                alignItems = AlignItems.CENTER
+                justifyContent = JustifyContent.BETWEEN
+                flexWrap = FlexWrap.WRAP
+            }
+            style.apply {
                 padding = CssEdgeLengths.px(6, 12)
-                borderRadiusPx = 8f
+                borderRadius = CssCornerRadii.px(8)
             }
             addChild(Heading("MDI Component & Live SCSS Showcase", level = 4))
             addChild(activeMainTabBadge)
@@ -539,7 +543,7 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
         rootStack.addChild(topBar)
 
         // Ensure MDI toolbar buttons group has enough width to display full labels
-        (mdiContainer.toolbarBar.children.firstOrNull() as? HStack)?.widthPx = 420
+        (mdiContainer.toolbarBar.children.firstOrNull() as? HStack)?.style?.width = CssLength.px(420)
 
         // Build Tab 1: MDI Preview
         buildMdiWindows()
@@ -561,26 +565,26 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             category = "HTMLCompat",
             bounds = Rect(10, 8, 396, 282)
         ) {
-            compatH1.heightPx = 20
-            compatH2.heightPx = 18
-            compatHeader.heightPx = 44
+            compatH1.style.height = CssLength.px(20)
+            compatH2.style.height = CssLength.px(18)
+            compatHeader.style.height = CssLength.px(44)
             compatHeader.addChild(compatH1)
             compatHeader.addChild(compatH2)
             addChild(compatHeader)
 
-            compatH3.heightPx = 18
+            compatH3.style.height = CssLength.px(18)
             addChild(compatH3)
 
             val h45Row = HStack(gap = SpacingScale.S2).apply {
-                heightPx = 16
-                compatH4.widthPx = 188
-                compatH5.widthPx = 172
+                style.height = CssLength.px(16)
+                compatH4.style.width = CssLength.px(188)
+                compatH5.style.width = CssLength.px(172)
                 addChild(compatH4)
                 addChild(compatH5)
             }
             val h6Row = HStack(gap = SpacingScale.S2).apply {
-                heightPx = 20
-                compatH6.widthPx = 170
+                style.height = CssLength.px(20)
+                compatH6.style.width = CssLength.px(170)
                 addChild(compatH6)
                 addChild(Badge("Semantic HTML5 Wrappers", BootstrapType.INFO, pill = true))
             }
@@ -588,34 +592,34 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             addChild(h6Row)
 
             val mainBlock = Main().apply {
-                heightPx = 68
+                style.height = CssLength.px(68)
                 val section = Section().apply {
-                    heightPx = 66
-                    compatP.heightPx = 20
+                    style.height = CssLength.px(66)
+                    compatP.style.height = CssLength.px(20)
                     addChild(compatP)
                     val article = Article().apply {
-                        heightPx = 20
-                        compatDiv.flexDirection = FlexDirection.ROW
-                        compatDiv.heightPx = 18
-                        compatSpan.widthPx = 162
+                        style.height = CssLength.px(20)
+                        compatDiv.bootstrap.flexDirection = FlexDirection.ROW
+                        compatDiv.style.height = CssLength.px(18)
+                        compatSpan.style.width = CssLength.px(162)
                         compatDiv.addChild(compatSpan)
                         compatDiv.addChild(Br().apply { isVisible = false })
-                        compatDiv.addChild(Strong("Strong").apply { widthPx = 46 })
-                        compatDiv.addChild(B("Bold").apply { widthPx = 34 })
-                        compatDiv.addChild(Em("Em").apply { widthPx = 22 })
-                        compatDiv.addChild(I("Italic").apply { widthPx = 44 })
+                        compatDiv.addChild(Strong("Strong").apply { style.width = CssLength.px(46) })
+                        compatDiv.addChild(B("Bold").apply { style.width = CssLength.px(34) })
+                        compatDiv.addChild(Em("Em").apply { style.width = CssLength.px(22) })
+                        compatDiv.addChild(I("Italic").apply { style.width = CssLength.px(44) })
                         compatDiv.addChild(Small("Small").apply { isVisible = false })
                         compatDiv.addChild(Sup("sup").apply { isVisible = false })
                         compatDiv.addChild(Sub("sub").apply { isVisible = false })
-                        compatDiv.addChild(A("Docs", href = "https://genericui.nexustools.io").apply { widthPx = 34 })
+                        compatDiv.addChild(A("Docs", href = "https://genericui.nexustools.io").apply { style.width = CssLength.px(34) })
                         addChild(compatDiv)
                     }
                     addChild(article)
                     val aside = Aside().apply {
-                        flexDirection = FlexDirection.ROW
-                        heightPx = 18
-                        addChild(Pre("val scss = LiveScssStyleEngine()").apply { widthPx = 206 })
-                        addChild(Code("mdi { ... }").apply { widthPx = 140 })
+                        bootstrap.flexDirection = FlexDirection.ROW
+                        style.height = CssLength.px(18)
+                        addChild(Pre("val scss = LiveScssStyleEngine()").apply { style.width = CssLength.px(206) })
+                        addChild(Code("mdi { ... }").apply { style.width = CssLength.px(140) })
                     }
                     addChild(aside)
                 }
@@ -624,18 +628,18 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             addChild(mainBlock)
 
             val ul = Ul().apply {
-                flexDirection = FlexDirection.ROW
-                heightPx = 18
-                addChild(Li("• Rainbow Item 1", id = "compat-li-1").apply { widthPx = 175 })
-                addChild(Li("• Rainbow Item 2", id = "compat-li-2").apply { widthPx = 175 })
+                bootstrap.flexDirection = FlexDirection.ROW
+                style.height = CssLength.px(18)
+                addChild(Li("• Rainbow Item 1", id = "compat-li-1").apply { style.width = CssLength.px(175) })
+                addChild(Li("• Rainbow Item 2", id = "compat-li-2").apply { style.width = CssLength.px(175) })
             }
             addChild(ul)
 
             val ol = Ol().apply {
-                flexDirection = FlexDirection.ROW
-                heightPx = 18
-                addChild(Li("1. Step A").apply { widthPx = 175 })
-                addChild(Li("2. Step B").apply { widthPx = 175 })
+                bootstrap.flexDirection = FlexDirection.ROW
+                style.height = CssLength.px(18)
+                addChild(Li("1. Step A").apply { style.width = CssLength.px(175) })
+                addChild(Li("2. Step B").apply { style.width = CssLength.px(175) })
             }
             addChild(ol)
 
@@ -672,23 +676,23 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
                 .addItem(MenuItem("Paste Style"))
             val viewMenu = Menu("View")
                 .addItem(MenuItem("Toggle Grid"))
-            demoMenuBar.heightPx = 26
+            demoMenuBar.style.height = CssLength.px(26)
             demoMenuBar.addMenu(editMenu).addMenu(viewMenu)
             addChild(demoMenuBar)
 
             val navBrandAndPills = HStack(gap = SpacingScale.S2).apply {
-                heightPx = 26
-                alignItems = AlignItems.CENTER
+                style.height = CssLength.px(26)
+                bootstrap.alignItems = AlignItems.CENTER
                 val navBar = Navbar("MDI NavBrand").apply {
-                    flexDirection = FlexDirection.ROW
-                    widthPx = 128
-                    heightPx = 24
+                    bootstrap.flexDirection = FlexDirection.ROW
+                    style.width = CssLength.px(128)
+                    style.height = CssLength.px(24)
                     addChild(Badge("MDI NavBrand", BootstrapType.INFO))
                 }
                 val navPills = Nav(pills = true).apply {
-                    flexDirection = FlexDirection.ROW
-                    widthPx = 220
-                    heightPx = 24
+                    bootstrap.flexDirection = FlexDirection.ROW
+                    style.width = CssLength.px(220)
+                    style.height = CssLength.px(24)
                     addChild(Badge("Overview", BootstrapType.PRIMARY, pill = true))
                     addChild(Badge("Metrics", BootstrapType.SECONDARY, pill = true))
                 }
@@ -698,11 +702,11 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             addChild(navBrandAndPills)
 
             val btnToolbar = Toolbar().apply {
-                heightPx = 32
+                style.height = CssLength.px(32)
                 val group = ButtonGroup().apply {
-                    flexDirection = FlexDirection.ROW
-                    widthPx = 368
-                    heightPx = 26
+                    bootstrap.flexDirection = FlexDirection.ROW
+                    style.width = CssLength.px(368)
+                    style.height = CssLength.px(26)
                     val starBtn = IconButton("star", tooltipText = "Favorite").apply {
                         text = "★ Star"
                     }
@@ -718,21 +722,21 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             addChild(btnToolbar)
 
             val dropdownRow = HStack(gap = SpacingScale.S2).apply {
-                heightPx = 28
+                style.height = CssLength.px(28)
                 val exportDropdown = DropdownButton("Export Format")
                     .addItem("png", "Export PNG")
                     .addItem("svg", "Export SVG")
                     .apply {
-                        widthPx = 126
-                        heightPx = 26
+                        style.width = CssLength.px(126)
+                        style.height = CssLength.px(26)
                         addChild(Button("Export Format v", BootstrapType.INFO, BootstrapSize.SM))
                     }
                 val splitDropdown = SplitDropdownButton("Quick Build")
                     .addItem("dev", "Development")
                     .addItem("prod", "Production")
                     .apply {
-                        widthPx = 122
-                        heightPx = 26
+                        style.width = CssLength.px(122)
+                        style.height = CssLength.px(26)
                         addChild(Button("Quick Build | v", BootstrapType.SUCCESS, BootstrapSize.SM))
                     }
                 val fab = FloatingActionButton("plus", BootstrapType.WARNING).apply {
@@ -745,7 +749,7 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             addChild(dropdownRow)
 
             val breadcrumbAndPages = HStack(gap = SpacingScale.S2).apply {
-                heightPx = 24
+                style.height = CssLength.px(24)
                 val breadcrumb = Breadcrumb().setItems(
                     listOf(
                         BreadcrumbItem("bc-root", "Workspace"),
@@ -753,15 +757,15 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
                         BreadcrumbItem("bc-nav", "Navigation", isActive = true)
                     )
                 ).apply {
-                    flexDirection = FlexDirection.ROW
-                    widthPx = 215
-                    heightPx = 22
+                    bootstrap.flexDirection = FlexDirection.ROW
+                    style.width = CssLength.px(215)
+                    style.height = CssLength.px(22)
                     addChild(Label("Workspace / MDI / Navigation"))
                 }
                 val pagination = Pagination(currentPage = 2, totalPages = 8).apply {
-                    flexDirection = FlexDirection.ROW
-                    widthPx = 145
-                    heightPx = 22
+                    bootstrap.flexDirection = FlexDirection.ROW
+                    style.width = CssLength.px(145)
+                    style.height = CssLength.px(22)
                     addChild(Badge("< 1 [2] 3 .. 8 >", BootstrapType.SECONDARY))
                 }
                 addChild(breadcrumb)
@@ -770,8 +774,8 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             addChild(breadcrumbAndPages)
 
             val stepper = Stepper(steps = listOf("Edit SCSS", "Compile", "Apply to MDI"), activeStepIndex = 2).apply {
-                flexDirection = FlexDirection.ROW
-                heightPx = 24
+                bootstrap.flexDirection = FlexDirection.ROW
+                style.height = CssLength.px(24)
                 addChild(Badge("1. Edit SCSS", BootstrapType.SECONDARY, pill = true))
                 addChild(Badge("2. Compile", BootstrapType.INFO, pill = true))
                 addChild(Badge("3. Apply to MDI", BootstrapType.SUCCESS, pill = true))
@@ -787,10 +791,10 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
                 }
             addChild(bottomNav)
             val bottomNavStrip = HStack(gap = SpacingScale.S2).apply {
-                heightPx = 26
-                addChild(Badge("Home", BootstrapType.PRIMARY).apply { widthPx = 112 })
-                addChild(Badge("Layers", BootstrapType.SECONDARY).apply { widthPx = 112 })
-                addChild(Badge("Settings", BootstrapType.SECONDARY).apply { widthPx = 112 })
+                style.height = CssLength.px(26)
+                addChild(Badge("Home", BootstrapType.PRIMARY).apply { style.width = CssLength.px(112) })
+                addChild(Badge("Layers", BootstrapType.SECONDARY).apply { style.width = CssLength.px(112) })
+                addChild(Badge("Settings", BootstrapType.SECONDARY).apply { style.width = CssLength.px(112) })
             }
             addChild(bottomNavStrip)
         }
@@ -805,34 +809,34 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             val form = Form().apply {
                 val fieldset = Fieldset().apply {
                     val labelFieldGroup = FormGroup("Component Label:", demoTextField, "Live reactive text field").apply {
-                        flexDirection = FlexDirection.ROW
-                        heightPx = 28
-                        label.widthPx = 118
+                        bootstrap.flexDirection = FlexDirection.ROW
+                        style.height = CssLength.px(28)
+                        label.style.width = CssLength.px(118)
                         helpLabel?.isVisible = false
                     }
                     addChild(labelFieldGroup)
 
                     val inputGroup = InputGroup().apply {
-                        flexDirection = FlexDirection.ROW
-                        heightPx = 28
+                        bootstrap.flexDirection = FlexDirection.ROW
+                        style.height = CssLength.px(28)
                         addChild(Badge("@ Tag Filter", BootstrapType.INFO))
                         addChild(SearchField(query = "genericui:mdiwindow"))
                     }
                     addChild(inputGroup)
 
                     val passAndRadiusRow = HStack(gap = SpacingScale.S2).apply {
-                        heightPx = 28
+                        style.height = CssLength.px(28)
                         val passGroup = FormGroup("Password:", PasswordField("secret123")).apply {
-                            flexDirection = FlexDirection.ROW
-                            widthPx = 195
-                            heightPx = 26
-                            label.widthPx = 68
+                            bootstrap.flexDirection = FlexDirection.ROW
+                            style.width = CssLength.px(195)
+                            style.height = CssLength.px(26)
+                            label.style.width = CssLength.px(68)
                         }
                         val radiusGroup = FormGroup("Radius:", NumberField(numericValue = 12.0, minValue = 0.0, maxValue = 48.0)).apply {
-                            flexDirection = FlexDirection.ROW
-                            widthPx = 195
-                            heightPx = 26
-                            label.widthPx = 56
+                            bootstrap.flexDirection = FlexDirection.ROW
+                            style.width = CssLength.px(195)
+                            style.height = CssLength.px(26)
+                            label.style.width = CssLength.px(56)
                         }
                         addChild(passGroup)
                         addChild(radiusGroup)
@@ -840,32 +844,32 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
                     addChild(passAndRadiusRow)
 
                     val presetGroup = FormGroup("Preset Selector:", demoSelect).apply {
-                        flexDirection = FlexDirection.ROW
-                        heightPx = 28
-                        label.widthPx = 118
+                        bootstrap.flexDirection = FlexDirection.ROW
+                        style.height = CssLength.px(28)
+                        label.style.width = CssLength.px(118)
                     }
                     addChild(presetGroup)
 
                     val togglesRow = HStack(gap = SpacingScale.S2).apply {
-                        heightPx = 24
-                        demoCheckBox.widthPx = 205
-                        demoSwitch.widthPx = 185
+                        style.height = CssLength.px(24)
+                        demoCheckBox.style.width = CssLength.px(205)
+                        demoSwitch.style.width = CssLength.px(185)
                         addChild(demoCheckBox)
                         addChild(demoSwitch)
                     }
                     addChild(togglesRow)
 
                     val radioGroup = RadioGroup().apply {
-                        heightPx = 24
+                        style.height = CssLength.px(24)
                         addRadioButton(RadioButton("cascade", "Cascade Mode", checked = true))
                         addRadioButton(RadioButton("tile", "Tile Grid Mode", checked = false))
                     }
                     addChild(radioGroup)
 
                     val sliderGroup = FormGroup("Opacity Range:", demoSlider).apply {
-                        flexDirection = FlexDirection.ROW
-                        heightPx = 26
-                        label.widthPx = 110
+                        bootstrap.flexDirection = FlexDirection.ROW
+                        style.height = CssLength.px(26)
+                        label.style.width = CssLength.px(110)
                     }
                     addChild(sliderGroup)
 
@@ -901,21 +905,21 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             category = "Surfaces",
             bounds = Rect(10, 298, 396, 286)
         ) {
-            demoAlert.heightPx = 28
-            demoProgressBar.heightPx = 18
-            demoCard.heightPx = 104
+            demoAlert.style.height = CssLength.px(28)
+            demoProgressBar.style.height = CssLength.px(18)
+            demoCard.style.height = CssLength.px(104)
             demoCard.addChild(Label("Styled via genericui:card selector in SCSS."))
             demoCard.addChild(demoAlert)
             demoCard.addChild(demoProgressBar)
             addChild(demoCard)
 
             addChild(CollapsiblePanel("Collapsible Style Metrics", expanded = true).apply {
-                heightPx = 48
+                style.height = CssLength.px(48)
                 addChild(Label("Specificity & cascade resolved in < 1ms."))
             })
 
             val dataTable = Table().apply {
-                heightPx = 70
+                style.height = CssLength.px(70)
                 setColumns(
                     listOf(
                         TableColumn("token", "Token"),
@@ -991,10 +995,10 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             bounds = Rect(416, 298, 396, 286)
         ) {
             val topLayoutStrip = HStack(gap = SpacingScale.S2).apply {
-                heightPx = 24
+                style.height = CssLength.px(24)
                 val gridRow = ColumnContainer().apply {
-                    widthPx = 240
-                    heightPx = 22
+                    style.width = CssLength.px(240)
+                    style.height = CssLength.px(22)
                     val colLeft = Column(span = 6).apply {
                         addChild(Badge("row > col (6)", BootstrapType.PRIMARY))
                     }
@@ -1005,9 +1009,9 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
                     addChild(colRight)
                 }
                 val flexSample = FlexBox().apply {
-                    flexDirection = FlexDirection.ROW
-                    widthPx = 132
-                    heightPx = 22
+                    bootstrap.flexDirection = FlexDirection.ROW
+                    style.width = CssLength.px(132)
+                    style.height = CssLength.px(22)
                     addChild(Badge("FlexBox Row", BootstrapType.SUCCESS, pill = true))
                 }
                 addChild(gridRow)
@@ -1083,14 +1087,18 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
 
         val toolbarRow = HStack(gap = SpacingScale.S2).apply {
             addClass("scss-editor-toolbar")
-            alignItems = AlignItems.CENTER
-            justifyContent = JustifyContent.BETWEEN
-            flexWrap = FlexWrap.WRAP
+            bootstrap.apply {
+                alignItems = AlignItems.CENTER
+                justifyContent = JustifyContent.BETWEEN
+                flexWrap = FlexWrap.WRAP
+            }
         }
 
         val presetsGroup = HStack(gap = SpacingScale.S1).apply {
-            alignItems = AlignItems.CENTER
-            flexWrap = FlexWrap.WRAP
+            bootstrap.apply {
+                alignItems = AlignItems.CENTER
+                flexWrap = FlexWrap.WRAP
+            }
             addChild(Label("Theme Presets:"))
             addChild(presetRainbowButton)
             addChild(presetCyberpunkButton)
@@ -1100,8 +1108,10 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
         }
 
         val actionsGroup = HStack(gap = SpacingScale.S2).apply {
-            alignItems = AlignItems.CENTER
-            flexWrap = FlexWrap.WRAP
+            bootstrap.apply {
+                alignItems = AlignItems.CENTER
+                flexWrap = FlexWrap.WRAP
+            }
             addChild(liveScssSwitch)
             addChild(applyScssButton)
             addChild(formatScssButton)
@@ -1149,8 +1159,8 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
 
         mainTabContainer.onTabEntrySelected = { entry ->
             activeMainTabBadge.text = entry.tab.title
-            switchPreviewTabButton.getBootstrap().outline = (entry.id != "tab-mdi-preview")
-            switchScssTabButton.getBootstrap().outline = (entry.id != "tab-scss-editor")
+            switchPreviewTabButton.bootstrap.outline = (entry.id != "tab-mdi-preview")
+            switchScssTabButton.bootstrap.outline = (entry.id != "tab-scss-editor")
         }
 
         presetRainbowButton.setOnClick { selectThemePreset(ScssThemePreset.RAINBOW_PRISM) }
@@ -1185,17 +1195,17 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
         mainTabContainer.setActiveTab(tabId)
         val tabTitle = mainTabContainer.getTab(tabId)?.title ?: tabId
         activeMainTabBadge.text = tabTitle
-        switchPreviewTabButton.getBootstrap().outline = (tabId != "tab-mdi-preview")
-        switchScssTabButton.getBootstrap().outline = (tabId != "tab-scss-editor")
+        switchPreviewTabButton.bootstrap.outline = (tabId != "tab-mdi-preview")
+        switchScssTabButton.bootstrap.outline = (tabId != "tab-scss-editor")
     }
 
     fun selectThemePreset(preset: ScssThemePreset): ScssCompileResult {
         activePreset = preset
-        presetRainbowButton.getBootstrap().outline = (preset != ScssThemePreset.RAINBOW_PRISM)
-        presetCyberpunkButton.getBootstrap().outline = (preset != ScssThemePreset.CYBERPUNK_NEON)
-        presetOceanButton.getBootstrap().outline = (preset != ScssThemePreset.OCEAN_SLATE)
-        presetEmeraldButton.getBootstrap().outline = (preset != ScssThemePreset.EMERALD_STUDIO)
-        presetSunsetButton.getBootstrap().outline = (preset != ScssThemePreset.SUNSET_WARM)
+        presetRainbowButton.bootstrap.outline = (preset != ScssThemePreset.RAINBOW_PRISM)
+        presetCyberpunkButton.bootstrap.outline = (preset != ScssThemePreset.CYBERPUNK_NEON)
+        presetOceanButton.bootstrap.outline = (preset != ScssThemePreset.OCEAN_SLATE)
+        presetEmeraldButton.bootstrap.outline = (preset != ScssThemePreset.EMERALD_STUDIO)
+        presetSunsetButton.bootstrap.outline = (preset != ScssThemePreset.SUNSET_WARM)
 
         scssEditor.setText(preset.scssSource)
         return applyScssSource(preset.scssSource)
@@ -1223,21 +1233,21 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             val ruleCount = result.styleSheet.rules.size
             val varCount = result.variables.size
             scssStatusBadge.text = "SCSS Applied (Rev #${liveScssEngine.revisionCount})"
-            scssStatusBadge.getBootstrap().type = BootstrapType.SUCCESS
+            scssStatusBadge.bootstrap.type = BootstrapType.SUCCESS
             scssRulesBadge.text = "$ruleCount rules"
             scssVarsBadge.text = "$varCount vars"
             compiledCssPreviewLabel.text = result.compiledCss
         } else {
             val firstError = result.errors.firstOrNull()?.message ?: "Syntax error"
             scssStatusBadge.text = "SCSS Error: $firstError"
-            scssStatusBadge.getBootstrap().type = BootstrapType.DANGER
+            scssStatusBadge.bootstrap.type = BootstrapType.DANGER
         }
         return result
     }
 
     private fun syncEditorDiagnostics(errorCount: Int) {
         scssErrorCountBadge.text = "$errorCount errors"
-        scssErrorCountBadge.getBootstrap().type = if (errorCount == 0) BootstrapType.SUCCESS else BootstrapType.DANGER
+        scssErrorCountBadge.bootstrap.type = if (errorCount == 0) BootstrapType.SUCCESS else BootstrapType.DANGER
     }
 
     private fun formatScssSource(rawScss: String): String =

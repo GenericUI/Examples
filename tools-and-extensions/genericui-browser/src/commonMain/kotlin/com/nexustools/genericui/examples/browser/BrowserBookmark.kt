@@ -1,12 +1,12 @@
 package com.nexustools.genericui.examples.browser
 
-import com.nexustools.genericui.component.system.PreferenceElement
-import com.nexustools.genericui.component.system.PreferenceObjectCodec
-import com.nexustools.genericui.component.system.PreferenceSerializable
 import com.nexustools.genericui.component.system.PreferenceStore
-import com.nexustools.genericui.io.ByteOrder
-import com.nexustools.genericui.io.ReadableByteBuffer
-import com.nexustools.genericui.io.WritableByteBuffer
+import com.nexustools.knode.codecs.BinaryObjectCodec
+import com.nexustools.knode.codecs.BinarySerializableObject
+import com.nexustools.knode.codecs.BinaryValue
+import com.nexustools.knode.codecs.ByteOrder
+import com.nexustools.knode.codecs.ReadableByteBuffer
+import com.nexustools.knode.codecs.WritableByteBuffer
 
 /**
  * Represents a user-saved web page bookmark displayed on the bookmarks bar and New Tab page.
@@ -16,9 +16,9 @@ data class BrowserBookmark(
     val title: String,
     val url: String,
     val iconLabel: String = "*"
-) : PreferenceSerializable {
+) : BinarySerializableObject {
 
-    override fun toPreferenceMap(): Map<String, Any?> = linkedMapOf(
+    override fun toBinaryMap(): Map<String, Any?> = linkedMapOf(
         "id" to id,
         "title" to title,
         "url" to url,
@@ -43,12 +43,12 @@ data class BrowserBookmark(
         }
 
         fun registerFactory() {
-            PreferenceObjectCodec.registerObjectFactory(BrowserBookmark::class) { fields ->
+            BinaryObjectCodec.registerObjectFactory(BrowserBookmark::class) { fields ->
                 fromElementMap(fields)
             }
         }
 
-        fun fromElementMap(fields: Map<String, PreferenceElement>): BrowserBookmark = BrowserBookmark(
+        fun fromElementMap(fields: Map<String, BinaryValue>): BrowserBookmark = BrowserBookmark(
             id = fields["id"]?.asString("bm-default") ?: "bm-default",
             title = fields["title"]?.asString("Bookmark") ?: "Bookmark",
             url = fields["url"]?.asString("") ?: "",
@@ -99,7 +99,7 @@ data class BrowserBookmark(
             key: String = BrowserSessionState.BOOKMARKS_KEY
         ): List<BrowserBookmark> {
             registerFactory()
-            val elem = store.getElement(key) ?: return emptyList()
+            val elem = store.getValue(key) ?: return emptyList()
             if (!elem.isArray) return emptyList()
             return elem.arrayElements.mapNotNull { item ->
                 if (!item.isObject && !item.isMap) return@mapNotNull null
@@ -116,9 +116,9 @@ data class BrowserBookmark(
             key: String = BrowserSessionState.BOOKMARKS_KEY
         ) {
             registerFactory()
-            store.putElement(
+            store.putValue(
                 key,
-                PreferenceElement.ofArray(bookmarks.map { PreferenceObjectCodec.toElement(it) })
+                BinaryValue.ofArray(bookmarks.map { BinaryObjectCodec.toValue(it) })
             )
             store.flush()
         }

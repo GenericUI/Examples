@@ -1,8 +1,8 @@
 package com.nexustools.genericui.examples.paint
 
-import com.nexustools.genericui.component.system.PreferenceElement
-import com.nexustools.genericui.component.system.PreferenceSerializable
 import com.nexustools.genericui.component.system.PreferenceStore
+import com.nexustools.knode.codecs.BinarySerializableObject
+import com.nexustools.knode.codecs.BinaryValue
 
 /**
  * Persistent user workspace preferences for `GenericUIPaint`, stored via `getPreferenceStore()`.
@@ -19,9 +19,9 @@ data class PaintPreferences(
     val brushOpacityPercent: Int = 100,
     val zoomPercent: Int = 100,
     val layersPanelOpen: Boolean = false
-) : PreferenceSerializable {
+) : BinarySerializableObject {
 
-    override fun toPreferenceMap(): Map<String, Any?> = linkedMapOf(
+    override fun toBinaryMap(): Map<String, Any?> = linkedMapOf(
         "canvasWidthPx" to canvasWidthPx,
         "canvasHeightPx" to canvasHeightPx,
         "foregroundHex" to foregroundHex,
@@ -45,7 +45,7 @@ data class PaintPreferences(
             }
         }
 
-        fun fromElementMap(fields: Map<String, PreferenceElement>): PaintPreferences = PaintPreferences(
+        fun fromElementMap(fields: Map<String, BinaryValue>): PaintPreferences = PaintPreferences(
             canvasWidthPx = fields["canvasWidthPx"]?.asInt(131) ?: 131,
             canvasHeightPx = fields["canvasHeightPx"]?.asInt(128) ?: 128,
             foregroundHex = fields["foregroundHex"]?.asString("#000000") ?: "#000000",

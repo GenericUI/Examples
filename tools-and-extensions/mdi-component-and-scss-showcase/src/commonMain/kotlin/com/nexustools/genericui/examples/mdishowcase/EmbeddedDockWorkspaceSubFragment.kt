@@ -23,6 +23,7 @@ import com.nexustools.genericui.enums.bootstrap.SpacingScale
 import com.nexustools.genericui.enums.dock.DockPosition
 import com.nexustools.genericui.enums.dock.StudioWindowMode
 import com.nexustools.genericui.style.color.RgbaColor
+import com.nexustools.genericui.style.css.CssLength
 import com.nexustools.genericui.window.TitleBar
 
 /**
@@ -157,12 +158,12 @@ class EmbeddedDockWorkspaceSubFragment : DockWorkspaceFragment(
             }
         )
         val toolsRow = HStack(gap = SpacingScale.S1).apply {
-            heightPx = 56
-            flexWrap = FlexWrap.WRAP
-            toolPalette.widthPx = 122
-            toolPalette.heightPx = 56
-            colorSwatchBox.widthPx = 56
-            colorSwatchBox.heightPx = 56
+            style.height = CssLength.px(56)
+            bootstrap.flexWrap = FlexWrap.WRAP
+            toolPalette.style.width = CssLength.px(122)
+            toolPalette.style.height = CssLength.px(56)
+            colorSwatchBox.style.width = CssLength.px(56)
+            colorSwatchBox.style.height = CssLength.px(56)
             addChild(toolPalette)
             addChild(colorSwatchBox)
         }
@@ -180,8 +181,8 @@ class EmbeddedDockWorkspaceSubFragment : DockWorkspaceFragment(
             .addLeading(Badge("CONSOLE", BootstrapType.SUCCESS, pill = true))
         consoleDockPanel.setTitleBar(consoleTitleBar)
         val consoleControlsRow = HStack(gap = SpacingScale.S1).apply {
-            heightPx = 24
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(24)
+            bootstrap.flexWrap = FlexWrap.WRAP
             addChild(toggleModeButton)
             addChild(addTabButton)
             addChild(windowModeBadge)
@@ -240,7 +241,7 @@ class EmbeddedDockWorkspaceSubFragment : DockWorkspaceFragment(
 
     private fun syncBadges() {
         windowModeBadge.text = windowMode.name
-        windowModeBadge.getBootstrap().type =
+        windowModeBadge.bootstrap.type =
             if (windowMode == StudioWindowMode.SINGLE_WINDOW_MODE) BootstrapType.PRIMARY else BootstrapType.WARNING
         tabCountBadge.text = "${documents.size} tabs"
     }

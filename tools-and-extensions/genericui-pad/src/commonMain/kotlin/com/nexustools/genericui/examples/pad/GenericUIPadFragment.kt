@@ -25,13 +25,9 @@ import com.nexustools.genericui.enums.bootstrap.FlexDirection
 import com.nexustools.genericui.enums.bootstrap.FlexWrap
 import com.nexustools.genericui.enums.bootstrap.JustifyContent
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
-import com.nexustools.genericui.io.Readable
-import com.nexustools.genericui.io.ReadableByteBuffer
-import com.nexustools.genericui.io.Writable
-import com.nexustools.genericui.io.WritableByteBuffer
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.coroutines.startCoroutine
+import com.nexustools.genericui.style.css.CssLength
+import com.nexustools.knode.codecs.ReadableByteBuffer
+import com.nexustools.knode.codecs.WritableByteBuffer
 
 /**
  * Primary Windows 11 Dark-Mode Tabbed Notepad [TabbedFragment] for `GenericUIPad`.
@@ -86,15 +82,15 @@ class GenericUIPadFragment(
     // Left menu action buttons
     val fileMenuButton: Button = Button("File", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
         addClass("pad-menu-btn")
-        widthPx = 48
+        style.width = CssLength.px(48)
     }
     val editMenuButton: Button = Button("Edit", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
         addClass("pad-menu-btn")
-        widthPx = 48
+        style.width = CssLength.px(48)
     }
     val viewMenuButton: Button = Button("View", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
         addClass("pad-menu-btn")
-        widthPx = 48
+        style.width = CssLength.px(48)
     }
 
     // Center rich formatting controls
@@ -108,7 +104,7 @@ class GenericUIPadFragment(
         selectedValue = "H1"
     ).apply {
         addClass("pad-heading-select")
-        widthPx = 64
+        style.width = CssLength.px(64)
     }
 
     val listSelect: Select = Select(
@@ -119,50 +115,50 @@ class GenericUIPadFragment(
         selectedValue = "BULLET"
     ).apply {
         addClass("pad-list-select")
-        widthPx = 104
+        style.width = CssLength.px(104)
     }
 
     val bulletListButton: Button = Button("• List", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        widthPx = 58
+        style.width = CssLength.px(58)
     }
     val numberedListButton: Button = Button("1. List", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        widthPx = 64
+        style.width = CssLength.px(64)
     }
     val boldButton: Button = Button("B", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        widthPx = 32
+        style.width = CssLength.px(32)
     }
     val italicButton: Button = Button("I", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        widthPx = 32
+        style.width = CssLength.px(32)
     }
     val strikethroughButton: Button = Button("S", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        widthPx = 32
+        style.width = CssLength.px(32)
     }
     val linkButton: Button = Button("Link", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        widthPx = 48
+        style.width = CssLength.px(48)
     }
     val tableButton: Button = Button("Table", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        widthPx = 54
+        style.width = CssLength.px(54)
     }
     val clearFormattingButton: Button = Button("Clear", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        widthPx = 54
+        style.width = CssLength.px(54)
     }
     val modeToggleButton: Button = Button("Markdown", type = BootstrapType.INFO, size = BootstrapSize.SM, outline = true).apply {
-        widthPx = 74
+        style.width = CssLength.px(74)
     }
 
     // Right action controls
     val findToggleButton: Button = Button("Find", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
-        widthPx = 50
+        style.width = CssLength.px(50)
     }
     val whatsNewBellButton: Button = Button("Alerts", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
-        widthPx = 58
+        style.width = CssLength.px(58)
     }
     val settingsGearButton: Button = Button("Settings", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
-        widthPx = 70
+        style.width = CssLength.px(70)
     }
     val notificationBadge: Badge = Badge("Win11 Pad", type = BootstrapType.INFO, pill = true).apply {
         isVisible = false
-        widthPx = 78
+        style.width = CssLength.px(78)
     }
 
     // --- Collapsible Find & Replace Bar ---
@@ -189,7 +185,7 @@ class GenericUIPadFragment(
 
     val findReplaceBar: HStack = HStack(gap = SpacingScale.S2).apply {
         addClass("pad-find-replace-bar")
-        flexWrap = FlexWrap.WRAP
+        bootstrap.flexWrap = FlexWrap.WRAP
         isVisible = false
     }
     val findQueryField: TextField = TextField(value = "", placeholder = "Find in document...")
@@ -202,7 +198,7 @@ class GenericUIPadFragment(
 
     val settingsPanel: HStack = HStack(gap = SpacingScale.S3).apply {
         addClass("pad-settings-panel")
-        flexWrap = FlexWrap.WRAP
+        bootstrap.flexWrap = FlexWrap.WRAP
         isVisible = false
     }
     val wordWrapCheckBox: CheckBox = CheckBox(label = "Word wrap", checked = true, switchStyle = true)
@@ -216,27 +212,27 @@ class GenericUIPadFragment(
     }
     val cursorStatusLabel: Label = Label("Ln 1, Col 343").apply {
         addClass("pad-status-cell")
-        widthPx = 210
+        style.width = CssLength.px(210)
     }
     val charCountStatusLabel: Label = Label("342 characters").apply {
         addClass("pad-status-cell")
-        widthPx = 210
+        style.width = CssLength.px(210)
     }
     val modeStatusLabel: Label = Label("Plain text").apply {
         addClass("pad-status-cell")
-        widthPx = 180
+        style.width = CssLength.px(180)
     }
     val zoomStatusLabel: Label = Label("100%").apply {
         addClass("pad-status-cell")
-        widthPx = 140
+        style.width = CssLength.px(140)
     }
     val lineEndingStatusLabel: Label = Label("Windows (CRLF)").apply {
         addClass("pad-status-cell")
-        widthPx = 220
+        style.width = CssLength.px(220)
     }
     val encodingStatusLabel: Label = Label("UTF-8").apply {
         addClass("pad-status-cell")
-        widthPx = 140
+        style.width = CssLength.px(140)
     }
 
     init {
@@ -269,7 +265,7 @@ class GenericUIPadFragment(
     private fun buildChromeAndToolbars() {
         val leftMenusGroup = HStack(gap = SpacingScale.S1).apply {
             addClass("pad-menu-triggers")
-            widthPx = 160
+            style.width = CssLength.px(160)
             addChild(fileMenuButton)
             addChild(editMenuButton)
             addChild(viewMenuButton)
@@ -277,8 +273,8 @@ class GenericUIPadFragment(
 
         val centerFormattingGroup = HStack(gap = SpacingScale.S1).apply {
             addClass("pad-format-toolbar")
-            flexWrap = FlexWrap.WRAP
-            widthPx = 680
+            bootstrap.flexWrap = FlexWrap.WRAP
+            style.width = CssLength.px(680)
             addChild(headingSelect)
             addChild(listSelect)
             addChild(bulletListButton)
@@ -294,7 +290,7 @@ class GenericUIPadFragment(
 
         val rightActionsGroup = HStack(gap = SpacingScale.S1).apply {
             addClass("pad-right-actions")
-            widthPx = 196
+            style.width = CssLength.px(196)
             addChild(findToggleButton)
             addChild(whatsNewBellButton)
             addChild(notificationBadge)
@@ -682,7 +678,7 @@ class GenericUIPadFragment(
      */
     fun exportDocumentToWritable(
         docId: String = activeTabId ?: CHARGEN_TAB_ID,
-        writable: Writable
+        writable: WritableByteBuffer
     ): Int {
         val doc = documentsById[docId] ?: return 0
         val normalized = doc.content.replace("\r\n", "\n").replace('\r', '\n')
@@ -693,10 +689,6 @@ class GenericUIPadFragment(
         }
         val bytes = formattedText.encodeToByteArray()
         writable.writeBytes(bytes, 0, bytes.size)
-        runStreamSynchronously {
-            writable.flush()
-            writable.end()
-        }
         return bytes.size
     }
 
@@ -710,16 +702,14 @@ class GenericUIPadFragment(
     }
 
     /**
-     * Imports a document from any [Readable] stream (including [ReadableByteBuffer]), opens it in a new tab,
+     * Imports a document from a [ReadableByteBuffer], opens it in a new tab,
      * and selects it immediately.
      */
     fun importDocumentFromReadable(
         title: String,
-        readable: Readable
+        readable: ReadableByteBuffer
     ): PadDocument {
-        val rawText = runStreamSynchronously {
-            readable.readAllText("utf8")
-        }
+        val rawText = readable.nextString(readable.remaining, "utf8")
         val detectedEnding = when {
             rawText.contains("\r\n") -> PadLineEnding.WINDOWS_CRLF
             rawText.contains('\r') -> PadLineEnding.CLASSIC_MAC_CR
@@ -777,16 +767,16 @@ class GenericUIPadFragment(
     }
 
     /**
-     * Exports [sessionSettings] into [writable] using [com.nexustools.genericui.util.BinaryJson].
+     * Exports [sessionSettings] into [writable] using [com.nexustools.knode.codecs.BinaryJson].
      */
-    fun exportSessionSettingsToWritable(writable: Writable) {
+    fun exportSessionSettingsToWritable(writable: WritableByteBuffer) {
         PadSessionSettings.exportToWritable(sessionSettings, writable)
     }
 
     /**
-     * Imports [PadSessionSettings] from [readable] using [com.nexustools.genericui.util.BinaryJson] and applies them.
+     * Imports [PadSessionSettings] from [readable] using [com.nexustools.knode.codecs.BinaryJson] and applies them.
      */
-    fun importSessionSettingsFromReadable(readable: Readable): PadSessionSettings {
+    fun importSessionSettingsFromReadable(readable: ReadableByteBuffer): PadSessionSettings {
         val loaded = PadSessionSettings.importFromReadable(readable, sessionSettings)
         applySessionSettings(loaded)
         return loaded
@@ -856,15 +846,6 @@ class GenericUIPadFragment(
         lineEndingStatusLabel.text = doc.lineEnding.label
         encodingStatusLabel.text = doc.encoding
         pageTitle = "${doc.title} - Notepad"
-    }
-
-    private fun <T> runStreamSynchronously(block: suspend () -> T): T {
-        var outcomeResult: Result<T>? = null
-        block.startCoroutine(Continuation(EmptyCoroutineContext) { result ->
-            outcomeResult = result
-        })
-        return outcomeResult?.getOrThrow()
-            ?: throw IllegalStateException("Stream operation suspended unexpectedly")
     }
 
     companion object {

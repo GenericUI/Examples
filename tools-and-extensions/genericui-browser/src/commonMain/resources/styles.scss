@@ -69,11 +69,14 @@
   }
 
   .browser-omnibox-pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
     flex-grow: 1;
     min-width: 220px;
     height: 34px;
     border-radius: 999px;
-    padding: 0 16px;
+    padding: 0 6px;
     background-color: #f1f3f4;
     color: #202124;
     border: 1px solid rgba(60, 64, 67, 0.14);
@@ -84,11 +87,98 @@
       border-color: rgba(60, 64, 67, 0.24);
     }
 
-    &:focus {
+    &:focus,
+    &:focus-within,
+    &.browser-omnibox-focused {
       background-color: #ffffff;
       border: 2px solid #1a73e8;
       box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.25);
     }
+  }
+
+  .browser-omnibox-pill-row {
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .browser-omnibox-field {
+    flex-grow: 1;
+    min-width: 0;
+    height: 100%;
+    background-color: transparent;
+    border: none;
+    padding: 0 4px;
+    font-size: 13.5px;
+
+    .wysiwyg-field-input {
+      background-color: transparent;
+      border: none;
+      outline: none;
+      padding: 0;
+      font-size: 13.5px;
+      color: #202124;
+    }
+  }
+
+  .browser-site-info-btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    border-radius: 999px;
+    border: none;
+    background-color: rgba(60, 64, 67, 0.06);
+    color: #5f6368;
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgba(60, 64, 67, 0.11);
+    }
+  }
+
+  .browser-bookmark-btn {
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
+    padding: 0;
+    border-radius: 999px;
+    border: none;
+    background-color: transparent;
+    color: #5f6368;
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background-color: rgba(60, 64, 67, 0.09);
+    }
+
+    &.is-bookmarked {
+      color: #1a73e8;
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+
+  .browser-site-info-popover {
+    background-color: #ffffff;
+    color: #202124;
+    border: 1px solid #dadce0;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(60, 64, 67, 0.18);
   }
 
   .browser-icon-btn {
@@ -282,6 +372,7 @@
     min-width: 220px;
     max-width: 640px;
     height: 44px;
+    border-radius: 999px;
     padding: 0 18px;
     font-size: 15px;
   }
@@ -361,11 +452,47 @@
       border-color: rgba(255, 255, 255, 0.2);
     }
 
-    &:focus {
+    &:focus,
+    &:focus-within,
+    &.browser-omnibox-focused {
       background-color: #202124;
       border: 2px solid #8ab4f8;
       box-shadow: 0 0 0 3px rgba(138, 180, 248, 0.28);
     }
+  }
+
+  .browser-omnibox-field {
+    .wysiwyg-field-input {
+      color: #e8eaed;
+    }
+  }
+
+  .browser-site-info-btn {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #9aa0a6;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.14);
+    }
+  }
+
+  .browser-bookmark-btn {
+    color: #9aa0a6;
+
+    &:hover:not(:disabled) {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    &.is-bookmarked {
+      color: #8ab4f8;
+    }
+  }
+
+  .browser-site-info-popover {
+    background-color: #292a2d;
+    color: #e8eaed;
+    border: 1px solid #3c4043;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
   }
 
   .browser-icon-btn {

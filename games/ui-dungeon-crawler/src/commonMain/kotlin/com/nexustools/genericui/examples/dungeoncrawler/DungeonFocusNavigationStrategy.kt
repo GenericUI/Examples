@@ -73,7 +73,7 @@ class DungeonFocusNavigationStrategy(
         }
         if (current != null) {
             current.addClass("dungeon-gamepad-focus")
-            current.getBootstrap().apply {
+            current.bootstrap.apply {
                 borderRadius = BorderRadiusStyle.SMALL
             }
             if (previous !== current) {

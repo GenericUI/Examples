@@ -1,4 +1,6 @@
 pluginManagement {
+    includeBuild("../../../lib/knode/jest/gradle-plugin")
+    includeBuild("../../../lib/knode")
     includeBuild("../../..")
     repositories {
         gradlePluginPortal()
@@ -19,4 +21,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ui-dungeon-crawler"
+includeBuild("../../../lib/knode")
 includeBuild("../../..")

@@ -1,6 +1,6 @@
 package com.nexustools.genericui.examples.dataeditor
 
-import com.nexustools.genericui.component.system.PreferenceElement
+import com.nexustools.knode.codecs.BinaryValue
 
 /**
  * State container for a single open document tab in the multi-tab BSON / JSON / Binary Plist Editor.
@@ -55,16 +55,16 @@ class DataDocumentTabState(
     }
 
     /**
-     * Converts the current mutable [rootNode] tree into a [PreferenceElement] AST.
+     * Converts the current mutable [rootNode] tree into a [BinaryValue] AST.
      */
-    fun toPreferenceElement(): PreferenceElement =
-        rootNode.toPreferenceElement()
+    fun toBinaryValue(): BinaryValue =
+        rootNode.toBinaryValue()
 
     /**
      * Generates and provides the UTF-8 JSON string representation of this tab's document.
      */
     fun toJsonString(pretty: Boolean = true, indentSpaces: Int = 2): String {
-        val element = toPreferenceElement()
+        val element = toBinaryValue()
         return if (pretty) {
             DataDocumentCodec.formatPrettyJson(element, indentSpaces)
         } else {
@@ -79,7 +79,7 @@ class DataDocumentTabState(
     fun loadFromJsonString(jsonText: String, markDirty: Boolean = true): Boolean {
         return try {
             val parsed = DataDocumentCodec.parseJsonString(jsonText)
-            rootNode = EditableDataNode.fromPreferenceElement(parsed, keyOrIndex = "root")
+            rootNode = EditableDataNode.fromBinaryValue(parsed, keyOrIndex = "root")
             selectedNodePath = "root"
             seedExpandedBranchPaths()
             lastJsonError = null
@@ -110,7 +110,7 @@ class DataDocumentTabState(
                 fileNameHint = fileNameHint
             )
             format = detectedFormat
-            rootNode = EditableDataNode.fromPreferenceElement(element, keyOrIndex = "root")
+            rootNode = EditableDataNode.fromBinaryValue(element, keyOrIndex = "root")
             selectedNodePath = "root"
             seedExpandedBranchPaths()
             lastJsonError = null
@@ -129,7 +129,7 @@ class DataDocumentTabState(
         targetFormat: DataFormat = format,
         prettyJsonIndent: Int = 2
     ): ByteArray = DataDocumentCodec.encodeToBytes(
-        element = toPreferenceElement(),
+        element = toBinaryValue(),
         format = targetFormat,
         prettyJsonIndent = prettyJsonIndent
     )

@@ -41,7 +41,9 @@ import com.nexustools.genericui.geometry.Point
 import com.nexustools.genericui.image.ImageBuffer
 import com.nexustools.genericui.style.color.RgbaColor
 import com.nexustools.genericui.enums.css.CssCursor
+import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.style.css.CssCustomCursor
+import com.nexustools.genericui.style.css.CssLength
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -105,7 +107,7 @@ class SketchpadFragment : Fragment() {
         background = RgbaColor.fromHex("#0B1120")
     ).apply {
         id = "swatch-box-palette"
-        heightPx = 36
+        style.height = CssLength.px(36)
         setPaletteSwatches(
             listOf(
                 RgbaColor.fromHex("#38BDF8"),
@@ -258,7 +260,7 @@ class SketchpadFragment : Fragment() {
                         text = "Ready to sketch on hardware-accelerated Canvas2D.",
                         id = "label-sketchpad-status"
                     ) {
-                        widthPx = 420
+                        style.width = CssLength.px(420)
                     }
                 }
 
@@ -283,9 +285,9 @@ class SketchpadFragment : Fragment() {
                                     self.renderSketchpadScene(ctx)
                                 }
                             ) {
-                                getStyle().apply {
-                                    setCursor(self.toolCursorFor(self.activeTool))
-                                    borderRadiusPx = 8f
+                                style.apply {
+                                    cursor = self.toolCursorFor(self.activeTool)
+                                    borderRadius = CssCornerRadii.px(8)
                                 }
                                 onPointerDown = { ev -> self.handlePointerDown(ev) }
                                 onPointerMove = { ev -> self.handlePointerMove(ev) }
@@ -439,13 +441,13 @@ class SketchpadFragment : Fragment() {
         )
         for ((shapeType, btn) in buttonMap) {
             val isSelected = shapeType == tool
-            btn.getBootstrap().apply {
+            btn.bootstrap.apply {
                 type = if (isSelected) BootstrapType.PRIMARY else BootstrapType.SECONDARY
                 outline = !isSelected
             }
         }
         if (::sketchCanvas.isInitialized) {
-            sketchCanvas.getStyle().setCursor(toolCursorFor(tool))
+            sketchCanvas.style.cursor = toolCursorFor(tool)
         }
         statusLabel.text = "Selected tool: ${tool.displayName}"
         syncStatusControls()

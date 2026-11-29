@@ -423,7 +423,7 @@ class DungeonCrawlerFragment(
         floorBadge.text = "Floor ${snap.floor}/${snap.maxFloors}"
         turnBadge.text = "Turn ${snap.turnCount}"
         hpBadge.text = "HP ${snap.heroHp}/${snap.heroMaxHp}"
-        hpBadge.getBootstrap().type = when {
+        hpBadge.bootstrap.type = when {
             !snap.heroAlive -> BootstrapType.DANGER
             snap.heroHp <= snap.heroMaxHp / 3 -> BootstrapType.WARNING
             else -> BootstrapType.SUCCESS
@@ -476,7 +476,7 @@ class DungeonCrawlerFragment(
                     btn.removeClass("dungeon-cursor-target")
                 }
 
-                btn.getBootstrap().type = when {
+                btn.bootstrap.type = when {
                     isHero -> BootstrapType.WARNING
                     actor != null && actor.kind.isHostile -> BootstrapType.DANGER
                     actor != null -> BootstrapType.SUCCESS
@@ -487,9 +487,9 @@ class DungeonCrawlerFragment(
                     else -> BootstrapType.SECONDARY
                 }
                 if (tile == DungeonTileType.WALL) {
-                    btn.getStyle().backgroundColor = RgbaColor(30, 41, 59, 255)
+                    btn.style.backgroundColor = RgbaColor(30, 41, 59, 255)
                 } else {
-                    btn.getStyle().backgroundColor = null
+                    btn.style.backgroundColor = null
                 }
             }
         }

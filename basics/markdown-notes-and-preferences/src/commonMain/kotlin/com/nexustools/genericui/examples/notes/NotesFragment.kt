@@ -89,7 +89,7 @@ class NotesFragment(
         size = BootstrapSize.SM
     ).apply {
         id = "btn-new-note"
-        getBootstrap().apply {
+        bootstrap.apply {
             type = BootstrapType.PRIMARY
             size = BootstrapSize.SM
             fontWeight = FontWeight.SEMIBOLD
@@ -102,7 +102,7 @@ class NotesFragment(
         size = BootstrapSize.SM
     ).apply {
         id = "btn-delete-note"
-        getBootstrap().apply {
+        bootstrap.apply {
             type = BootstrapType.DANGER
             size = BootstrapSize.SM
         }
@@ -115,7 +115,7 @@ class NotesFragment(
         outline = true
     ).apply {
         id = "btn-restore-note"
-        getBootstrap().apply {
+        bootstrap.apply {
             type = BootstrapType.SECONDARY
             size = BootstrapSize.SM
             outline = true
@@ -127,7 +127,7 @@ class NotesFragment(
         type = BootstrapType.PRIMARY
     ).apply {
         id = "badge-note-count"
-        getBootstrap().apply {
+        bootstrap.apply {
             type = BootstrapType.PRIMARY
             fontWeight = FontWeight.SEMIBOLD
         }
@@ -138,7 +138,7 @@ class NotesFragment(
         type = BootstrapType.INFO
     ).apply {
         id = "badge-last-change"
-        getBootstrap().apply {
+        bootstrap.apply {
             type = BootstrapType.INFO
         }
     }
@@ -148,7 +148,7 @@ class NotesFragment(
         type = BootstrapType.SECONDARY
     ).apply {
         id = "badge-pref-namespace"
-        getBootstrap().apply {
+        bootstrap.apply {
             type = BootstrapType.SECONDARY
         }
     }
@@ -165,28 +165,28 @@ class NotesFragment(
         text = "Namespace: ${NoteItem.PREFERENCE_NAMESPACE}"
     ).apply {
         id = "label-pref-namespace"
-        textColorType = BootstrapType.PRIMARY
+        bootstrap.textColorType = BootstrapType.PRIMARY
     }
 
     val prefCodecLabel: Label = Label(
         text = "Codec: PreferenceObjectCodec (NoteItem)"
     ).apply {
         id = "label-pref-codec"
-        textColorType = BootstrapType.SECONDARY
+        bootstrap.textColorType = BootstrapType.SECONDARY
     }
 
     val prefIndexKeyLabel: Label = Label(
         text = "Index Key: ${NoteItem.NOTE_IDS_KEY} (1 stored)"
     ).apply {
         id = "label-pref-index-key"
-        textColorType = BootstrapType.INFO
+        bootstrap.textColorType = BootstrapType.INFO
     }
 
     val prefActiveEntryLabel: Label = Label(
         text = "Active Key: note.note-1 (Pinned: yes)"
     ).apply {
         id = "label-pref-active-key"
-        textColorType = BootstrapType.SECONDARY
+        bootstrap.textColorType = BootstrapType.SECONDARY
     }
 
     val noteTitleInput: TextField = TextField(
@@ -209,7 +209,7 @@ class NotesFragment(
         checked = false
     ).apply {
         id = "check-pin-note"
-        getStyle().apply {
+        style.apply {
             accentColor = RgbaColor.fromHex("#8B5CF6")
         }
     }
@@ -295,7 +295,7 @@ class NotesFragment(
         val rootStack = VStack(gap = SpacingScale.THREE)
 
         val headerBar = HStack(gap = SpacingScale.TWO).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         headerBar.addChild(Heading("Markdown Notes & Preferences", level = 3))
         headerBar.addChild(noteCountBadge)
@@ -306,7 +306,7 @@ class NotesFragment(
         // Left Pane: Search + Note List + Create/Delete/Restore controls + PreferenceStore Inspector
         val leftSidebar = VStack(gap = SpacingScale.TWO)
         val sidebarActions = HStack(gap = SpacingScale.TWO).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         sidebarActions.addChild(newNoteButton)
         sidebarActions.addChild(deleteNoteButton)
@@ -316,7 +316,7 @@ class NotesFragment(
 
         val listCard = Card(title = "Saved Notes").apply {
             addClass("notes-sidebar-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.SMALL
                 padding = SpacingScale.TWO
@@ -329,7 +329,7 @@ class NotesFragment(
 
         val prefInspectorCard = Card(title = "PreferenceStore Inspector").apply {
             addClass("notes-inspector-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.SMALL
                 padding = SpacingScale.TWO
@@ -345,7 +345,7 @@ class NotesFragment(
         val rightEditorStack = VStack(gap = SpacingScale.TWO)
         val editorCard = Card(title = "Note Editor").apply {
             addClass("notes-editor-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.SMALL
                 padding = SpacingScale.TWO
@@ -354,7 +354,7 @@ class NotesFragment(
         val editorFields = VStack(gap = SpacingScale.TWO)
 
         val titleAndPinRow = HStack(gap = SpacingScale.TWO).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         titleAndPinRow.addChild(noteTitleInput)
         titleAndPinRow.addChild(pinNoteCheckBox)
@@ -368,7 +368,7 @@ class NotesFragment(
 
         val previewCard = Card(title = "Live Markdown Preview").apply {
             addClass("notes-preview-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.SMALL
                 padding = SpacingScale.TWO
@@ -659,7 +659,7 @@ class NotesFragment(
             val itemMeta = Label(
                 text = "Key: ${NoteItem.NOTE_KEY_PREFIX}${note.id} | $lineCount lines | $charCount chars"
             ).apply {
-                textColorType = BootstrapType.SECONDARY
+                bootstrap.textColorType = BootstrapType.SECONDARY
             }
             listItem.addChild(itemButton)
             listItem.addChild(itemMeta)

@@ -1,10 +1,10 @@
 package com.nexustools.genericui.examples.counter
 
-import com.nexustools.genericui.component.system.PreferenceElement
-import com.nexustools.genericui.component.system.PreferenceObjectCodec
-import com.nexustools.genericui.component.system.PreferenceSerializable
 import com.nexustools.genericui.component.system.PreferenceStore
 import com.nexustools.genericui.enums.ui.ThemeMode
+import com.nexustools.knode.codecs.BinaryObjectCodec
+import com.nexustools.knode.codecs.BinarySerializableObject
+import com.nexustools.knode.codecs.BinaryValue
 
 /**
  * Persisted state model for the Counter & Theme Switcher example stored via [PreferenceStore].
@@ -15,9 +15,9 @@ data class CounterSettings(
     val themeModeName: String = "AUTO",
     val themeColorHex: String = "#2563EB",
     val autoSave: Boolean = true
-) : PreferenceSerializable {
+) : BinarySerializableObject {
 
-    override fun toPreferenceMap(): Map<String, Any?> = linkedMapOf(
+    override fun toBinaryMap(): Map<String, Any?> = linkedMapOf(
         "count" to count,
         "stepSize" to stepSize,
         "themeModeName" to themeModeName,
@@ -40,12 +40,12 @@ data class CounterSettings(
         }
 
         fun registerFactory() {
-            PreferenceObjectCodec.registerObjectFactory(CounterSettings::class) { fields ->
+            BinaryObjectCodec.registerObjectFactory(CounterSettings::class) { fields ->
                 fromElementMap(fields)
             }
         }
 
-        fun fromElementMap(fields: Map<String, PreferenceElement>): CounterSettings {
+        fun fromElementMap(fields: Map<String, BinaryValue>): CounterSettings {
             val countVal = fields["count"]?.asInt(0) ?: 0
             val stepVal = (fields["stepSize"]?.asInt(1) ?: 1).coerceAtLeast(1)
             val modeVal = fields["themeModeName"]?.asString("AUTO") ?: "AUTO"

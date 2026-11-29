@@ -32,6 +32,7 @@ import com.nexustools.genericui.ext.imageprocessing.ImageHistogramResult
 import com.nexustools.genericui.ext.imageprocessing.VignetteFilter
 import com.nexustools.genericui.image.ImageBuffer
 import com.nexustools.genericui.style.color.RgbaColor
+import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.enums.css.CssCursor
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -153,9 +154,9 @@ class GpuImageFilterLabFragment : Fragment() {
                                     self.renderPreviewToContext(ctx)
                                 }
                             ) {
-                                getStyle().apply {
-                                    borderRadiusPx = 8f
-                                    setCursor(CssCursor.CROSSHAIR)
+                                style.apply {
+                                    borderRadius = CssCornerRadii.px(8)
+                                    cursor = CssCursor.CROSSHAIR
                                 }
                             }
                             self.statusLabel = label(
@@ -240,8 +241,8 @@ class GpuImageFilterLabFragment : Fragment() {
                                     self.renderHistogramToContext(ctx)
                                 }
                             ) {
-                                getStyle().apply {
-                                    borderRadiusPx = 6f
+                                style.apply {
+                                    borderRadius = CssCornerRadii.px(6)
                                 }
                             }
                         }
@@ -344,15 +345,15 @@ class GpuImageFilterLabFragment : Fragment() {
         if (::meanLumaBadge.isInitialized) {
             meanLumaBadge.text = "Mean Luma: $roundedLuma"
             presetBadge.text = "Preset: ${current.activePresetName}"
-            presetBadge.getBootstrap().type = when (current.activePresetName) {
+            presetBadge.bootstrap.type = when (current.activePresetName) {
                 "Vivid" -> BootstrapType.SUCCESS
                 "Noir" -> BootstrapType.SECONDARY
                 "Warm Cinema" -> BootstrapType.WARNING
                 else -> BootstrapType.PRIMARY
             }
-            vividPresetButton.getBootstrap().outline = current.activePresetName != "Vivid"
-            noirPresetButton.getBootstrap().outline = current.activePresetName != "Noir"
-            cinemaPresetButton.getBootstrap().outline = current.activePresetName != "Warm Cinema"
+            vividPresetButton.bootstrap.outline = current.activePresetName != "Vivid"
+            noirPresetButton.bootstrap.outline = current.activePresetName != "Noir"
+            cinemaPresetButton.bootstrap.outline = current.activePresetName != "Warm Cinema"
             statusLabel.text =
                 "Preset=${current.activePresetName} | B=${current.brightness} C=${current.contrast} S=${current.saturation} Blur=${current.blurRadius}px"
         }

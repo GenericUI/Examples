@@ -2,14 +2,18 @@ package com.nexustools.genericui.examples.browser
 
 import com.nexustools.genericui.component.action.styled.StyledButton
 import com.nexustools.genericui.component.form.styled.StyledTextField
+import com.nexustools.genericui.component.layout.styled.StyledContainer
 import com.nexustools.genericui.component.shell.Application
 import com.nexustools.genericui.core.GenericUI
+import com.nexustools.genericui.enums.bootstrap.BorderRadiusStyle
 import com.nexustools.genericui.enums.css.CssBorderStyle
 import com.nexustools.genericui.enums.css.CssCursor
 import com.nexustools.genericui.enums.ui.ThemeMode
+import com.nexustools.genericui.ext.wysiwyg.WysiwygField
 import com.nexustools.genericui.style.color.RgbaColor
 import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.style.css.CssEdgeLengths
+import com.nexustools.genericui.style.css.CssLength
 import com.nexustools.genericui.style.theme.SystemThemeDetector
 
 /**
@@ -114,6 +118,82 @@ internal object BrowserChromiumTheme {
     fun resolvePalette(explicitMode: ThemeMode? = null): Palette =
         if (isDarkTheme(explicitMode)) DARK else LIGHT
 
+    fun styleOmniboxPill(
+        pill: StyledContainer,
+        palette: Palette,
+        focused: Boolean = false,
+        minWidthPx: Int = 220,
+        heightPx: Int = 34,
+        horizontalPaddingPx: Int = 6,
+        flexGrow: Float? = 1f
+    ) {
+        pill.bootstrap.borderRadius = BorderRadiusStyle.PILL
+        pill.style.apply {
+            backgroundColor = if (focused) palette.omniboxFocusSurface else palette.omniboxSurface
+            color = palette.textPrimary
+            setBorder(
+                CssLength.px(if (focused) 2 else 1),
+                CssBorderStyle.SOLID,
+                if (focused) palette.omniboxFocusBorder else palette.omniboxBorder
+            )
+            borderRadius = CssCornerRadii.px(999)
+            minWidth = CssLength.px(minWidthPx)
+            height = CssLength.px(heightPx)
+            minHeight = CssLength.px(heightPx)
+            padding = CssEdgeLengths.px(0, horizontalPaddingPx, 0, horizontalPaddingPx)
+            if (flexGrow != null) {
+                this.flexGrow = flexGrow
+            }
+        }
+    }
+
+    fun styleOmniboxField(
+        field: WysiwygField,
+        palette: Palette,
+        fontSizePx: Float = 13.5f
+    ) {
+        field.style.apply {
+            backgroundColor = RgbaColor.TRANSPARENT
+            color = palette.textPrimary
+            setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
+            fontSize = CssLength.px(fontSizePx)
+            height = CssLength.PERCENT_100
+            minWidth = CssLength.ZERO
+            flexGrow = 1f
+            padding = CssEdgeLengths.px(0, 4, 0, 4)
+        }
+        field.inputField.style.apply {
+            backgroundColor = RgbaColor.TRANSPARENT
+            color = palette.textPrimary
+            setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
+            fontSize = CssLength.px(fontSizePx)
+            padding = CssEdgeLengths.ZERO
+        }
+        field.refreshDisplay()
+    }
+
+    fun styleBookmarkStarButton(
+        button: StyledButton,
+        palette: Palette,
+        isBookmarked: Boolean,
+        sizePx: Int = 26
+    ) {
+        val foreground = if (isBookmarked) palette.omniboxFocusBorder else palette.textSecondary
+        button.style.apply {
+            backgroundColor = RgbaColor.TRANSPARENT
+            color = foreground
+            setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
+            borderRadius = CssCornerRadii.px(999)
+            width = CssLength.px(sizePx)
+            height = CssLength.px(sizePx)
+            minWidth = CssLength.px(sizePx)
+            minHeight = CssLength.px(sizePx)
+            padding = CssEdgeLengths.ZERO
+            fontSize = CssLength.px(13.5f)
+            cursor = CssCursor.POINTER
+        }
+    }
+
     fun stylePillTextField(
         field: StyledTextField,
         palette: Palette,
@@ -125,47 +205,21 @@ internal object BrowserChromiumTheme {
         flexGrow: Float? = 1f,
         radiusPx: Float = 999f
     ) {
-        if (radiusPx >= 999f) {
-            field.setPill(true)
-        } else {
-            field.setPill(false)
-        }
-        field.backgroundColor = palette.omniboxSurface
-        field.placeholderColor = palette.textSecondary
-        field.setBorder(
-            widthPx = 1f,
-            color = palette.omniboxBorder,
-            style = CssBorderStyle.SOLID,
-            radiusPx = radiusPx
-        )
-        field.setHoverStyle(
-            backgroundColor = palette.omniboxHoverSurface,
-            borderColor = palette.omniboxHoverBorder,
-            borderWidthPx = 1f,
-            textColor = palette.textPrimary
-        )
-        field.setFocusStyle(
-            backgroundColor = palette.omniboxFocusSurface,
-            borderColor = palette.omniboxFocusBorder,
-            borderWidthPx = 2f,
-            textColor = palette.textPrimary,
-            focusRingColor = palette.omniboxFocusRing,
-            focusRingWidthPx = 3f
-        )
-        field.focusBorderStyle = CssBorderStyle.SOLID
-        field.focusBorderRadiusPx = radiusPx
-        field.getStyle().apply {
-            setColor(palette.textPrimary)
-            setBorderRadius(CssCornerRadii.px(radiusPx))
-            setMinWidthPx(minWidthPx)
+        field.bootstrap.borderRadius = if (radiusPx >= 999f) BorderRadiusStyle.PILL else null
+        field.style.apply {
+            backgroundColor = palette.omniboxSurface
+            color = palette.textPrimary
+            setBorder(CssLength.px(1), CssBorderStyle.SOLID, palette.omniboxBorder)
+            borderRadius = CssCornerRadii.px(radiusPx)
+            minWidth = CssLength.px(minWidthPx)
             if (maxWidthPx != null) {
-                setMaxWidthPx(maxWidthPx)
+                maxWidth = CssLength.px(maxWidthPx)
             }
-            setHeightPx(heightPx)
-            setPadding(CssEdgeLengths.px(0, horizontalPaddingPx, 0, horizontalPaddingPx))
-            setFontSizePx(fontSizePx)
+            height = CssLength.px(heightPx)
+            padding = CssEdgeLengths.px(0, horizontalPaddingPx, 0, horizontalPaddingPx)
+            fontSize = CssLength.px(fontSizePx)
             if (flexGrow != null) {
-                setFlexGrow(flexGrow)
+                this.flexGrow = flexGrow
             }
         }
     }
@@ -178,42 +232,18 @@ internal object BrowserChromiumTheme {
         activeTint: Boolean = false
     ) {
         val foreground = if (activeTint) palette.omniboxFocusBorder else palette.textPrimary
-        button.backgroundColor = RgbaColor.TRANSPARENT
-        button.setBorder(
-            widthPx = 0f,
-            color = RgbaColor.TRANSPARENT,
-            style = CssBorderStyle.NONE,
-            radiusPx = 999f
-        )
-        button.setHoverStyle(
-            backgroundColor = palette.buttonHoverSurface,
-            borderColor = RgbaColor.TRANSPARENT,
-            borderWidthPx = 0f,
-            textColor = foreground
-        )
-        button.setFocusStyle(
-            backgroundColor = palette.buttonHoverSurface,
-            borderColor = palette.omniboxFocusBorder,
-            borderWidthPx = 1f,
-            textColor = foreground,
-            focusRingColor = palette.omniboxFocusRing,
-            focusRingWidthPx = 2f
-        )
-        button.activeBackgroundColor = palette.buttonActiveSurface
-        button.activeTextColor = foreground
-        button.disabledOpacity = 0.38f
-        button.getStyle().apply {
-            setColor(foreground)
-            setWidthPx(sizePx)
-            setHeightPx(sizePx)
-            setMinWidthPx(sizePx)
-            setMinHeightPx(sizePx)
-            setPadding(CssEdgeLengths.ZERO)
-            setBorderRadius(CssCornerRadii.px(999))
-            setBorderWidth(CssEdgeLengths.ZERO)
-            setBorderStyle(CssBorderStyle.NONE)
-            setFontSizePx(fontSizePx)
-            setCursor(CssCursor.POINTER)
+        button.style.apply {
+            backgroundColor = RgbaColor.TRANSPARENT
+            color = foreground
+            setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
+            borderRadius = CssCornerRadii.px(999)
+            width = CssLength.px(sizePx)
+            height = CssLength.px(sizePx)
+            minWidth = CssLength.px(sizePx)
+            minHeight = CssLength.px(sizePx)
+            padding = CssEdgeLengths.ZERO
+            fontSize = CssLength.px(fontSizePx)
+            cursor = CssCursor.POINTER
         }
     }
 
@@ -229,41 +259,18 @@ internal object BrowserChromiumTheme {
         } else {
             palette.textSecondary
         }
-        button.backgroundColor = restBg
-        button.setBorder(
-            widthPx = 0f,
-            color = RgbaColor.TRANSPARENT,
-            style = CssBorderStyle.NONE,
-            radiusPx = 999f
-        )
-        button.setHoverStyle(
-            backgroundColor = palette.buttonHoverSurface,
-            borderColor = RgbaColor.TRANSPARENT,
-            borderWidthPx = 0f,
-            textColor = foreground
-        )
-        button.setFocusStyle(
-            backgroundColor = palette.buttonHoverSurface,
-            borderColor = palette.omniboxFocusBorder,
-            borderWidthPx = 1f,
-            textColor = foreground,
-            focusRingColor = palette.omniboxFocusRing,
-            focusRingWidthPx = 2f
-        )
-        button.activeBackgroundColor = palette.buttonActiveSurface
-        button.activeTextColor = foreground
-        button.getStyle().apply {
-            setColor(foreground)
-            setWidthPx(sizePx)
-            setHeightPx(sizePx)
-            setMinWidthPx(sizePx)
-            setMinHeightPx(sizePx)
-            setPadding(CssEdgeLengths.ZERO)
-            setBorderRadius(CssCornerRadii.px(999))
-            setBorderWidth(CssEdgeLengths.ZERO)
-            setBorderStyle(CssBorderStyle.NONE)
-            setFontSizePx(12.5f)
-            setCursor(CssCursor.POINTER)
+        button.style.apply {
+            backgroundColor = restBg
+            color = foreground
+            setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
+            borderRadius = CssCornerRadii.px(999)
+            width = CssLength.px(sizePx)
+            height = CssLength.px(sizePx)
+            minWidth = CssLength.px(sizePx)
+            minHeight = CssLength.px(sizePx)
+            padding = CssEdgeLengths.ZERO
+            fontSize = CssLength.px(12.5f)
+            cursor = CssCursor.POINTER
         }
     }
 
@@ -274,38 +281,16 @@ internal object BrowserChromiumTheme {
         horizontalPaddingPx: Int = 12,
         fontSizePx: Float = 12.5f
     ) {
-        button.backgroundColor = palette.tonalSurface
-        button.setBorder(
-            widthPx = 1f,
-            color = palette.tonalBorder,
-            style = CssBorderStyle.SOLID,
-            radiusPx = 999f
-        )
-        button.setHoverStyle(
-            backgroundColor = palette.tonalHoverSurface,
-            borderColor = palette.omniboxHoverBorder,
-            borderWidthPx = 1f,
-            textColor = palette.textPrimary
-        )
-        button.setFocusStyle(
-            backgroundColor = palette.tonalHoverSurface,
-            borderColor = palette.omniboxFocusBorder,
-            borderWidthPx = 1.5f,
-            textColor = palette.textPrimary,
-            focusRingColor = palette.omniboxFocusRing,
-            focusRingWidthPx = 2f
-        )
-        button.activeBackgroundColor = palette.tonalActiveSurface
-        button.activeTextColor = palette.textPrimary
-        button.disabledOpacity = 0.45f
-        button.getStyle().apply {
-            setColor(palette.textPrimary)
-            setHeightPx(heightPx)
-            setMinHeightPx(heightPx)
-            setPadding(CssEdgeLengths.px(0, horizontalPaddingPx, 0, horizontalPaddingPx))
-            setBorderRadius(CssCornerRadii.px(999))
-            setFontSizePx(fontSizePx)
-            setCursor(CssCursor.POINTER)
+        button.style.apply {
+            backgroundColor = palette.tonalSurface
+            color = palette.textPrimary
+            setBorder(CssLength.px(1), CssBorderStyle.SOLID, palette.tonalBorder)
+            borderRadius = CssCornerRadii.px(999)
+            height = CssLength.px(heightPx)
+            minHeight = CssLength.px(heightPx)
+            padding = CssEdgeLengths.px(0, horizontalPaddingPx, 0, horizontalPaddingPx)
+            fontSize = CssLength.px(fontSizePx)
+            cursor = CssCursor.POINTER
         }
     }
 
@@ -316,40 +301,16 @@ internal object BrowserChromiumTheme {
         horizontalPaddingPx: Int = 16,
         fontSizePx: Float = 13f
     ) {
-        button.backgroundColor = palette.accentSurface
-        button.setBorder(
-            widthPx = 0f,
-            color = RgbaColor.TRANSPARENT,
-            style = CssBorderStyle.NONE,
-            radiusPx = 999f
-        )
-        button.setHoverStyle(
-            backgroundColor = palette.accentHoverSurface,
-            borderColor = RgbaColor.TRANSPARENT,
-            borderWidthPx = 0f,
-            textColor = palette.accentText
-        )
-        button.setFocusStyle(
-            backgroundColor = palette.accentHoverSurface,
-            borderColor = palette.omniboxFocusBorder,
-            borderWidthPx = 1f,
-            textColor = palette.accentText,
-            focusRingColor = palette.omniboxFocusRing,
-            focusRingWidthPx = 3f
-        )
-        button.activeBackgroundColor = palette.accentActiveSurface
-        button.activeTextColor = palette.accentText
-        button.disabledOpacity = 0.45f
-        button.getStyle().apply {
-            setColor(palette.accentText)
-            setHeightPx(heightPx)
-            setMinHeightPx(heightPx)
-            setPadding(CssEdgeLengths.px(0, horizontalPaddingPx, 0, horizontalPaddingPx))
-            setBorderRadius(CssCornerRadii.px(999))
-            setBorderWidth(CssEdgeLengths.ZERO)
-            setBorderStyle(CssBorderStyle.NONE)
-            setFontSizePx(fontSizePx)
-            setCursor(CssCursor.POINTER)
+        button.style.apply {
+            backgroundColor = palette.accentSurface
+            color = palette.accentText
+            setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
+            borderRadius = CssCornerRadii.px(999)
+            height = CssLength.px(heightPx)
+            minHeight = CssLength.px(heightPx)
+            padding = CssEdgeLengths.px(0, horizontalPaddingPx, 0, horizontalPaddingPx)
+            fontSize = CssLength.px(fontSizePx)
+            cursor = CssCursor.POINTER
         }
     }
 }

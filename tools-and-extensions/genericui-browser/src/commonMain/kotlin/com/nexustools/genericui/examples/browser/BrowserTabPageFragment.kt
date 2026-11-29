@@ -3,8 +3,16 @@ package com.nexustools.genericui.examples.browser
 import com.nexustools.genericui.component.feedback.ProgressBar
 import com.nexustools.genericui.component.fragment.AppFragment
 import com.nexustools.genericui.component.fragment.Fragment
+import com.nexustools.genericui.component.shell.ContextMenu
+import com.nexustools.genericui.component.shell.MenuItem
+import com.nexustools.genericui.core.GenericUI
 import com.nexustools.genericui.ext.webview.WebView
 import com.nexustools.genericui.ext.webview.WebViewConfig
+import com.nexustools.genericui.ext.webview.WebViewContextMenuTarget
+import com.nexustools.genericui.ext.webviewdevtools.DevToolsDockMode
+import com.nexustools.genericui.ext.webviewdevtools.DevToolsPanelTab
+import com.nexustools.genericui.ext.webviewdevtools.WebViewDevToolsHost
+import com.nexustools.genericui.style.css.CssLength
 
 /**
  * Single browser tab content [Fragment] hosting a real `:extensions:ui:webview` [WebView]
@@ -31,13 +39,31 @@ class BrowserTabPageFragment(
         config = WebViewConfig(
             enableJavaScript = true,
             domStorageEnabled = true,
-            allowFileAccess = true
+            allowFileAccess = true,
+            enableDevTools = true
         )
     ).apply {
         id = "browser-tab-webview"
         addClass("browser-tab-webview")
+        style.width = CssLength.percent(100f)
+        style.height = CssLength.percent(100f)
         isVisible = !isNewTabUrl(initialUrl)
     }
+
+    /** Dockable & detachable DevTools host wrapping [webView] cleanly. */
+    val devToolsHost: WebViewDevToolsHost = WebViewDevToolsHost(
+        webView = webView,
+        contentComponent = webView,
+        initialDockMode = DevToolsDockMode.HIDDEN,
+        preferredDockMode = DevToolsDockMode.RIGHT
+    ).apply {
+        hostSplitPane.id = "browser-tab-devtools-split"
+        hostSplitPane.style.flexGrow = 1f
+        hostSplitPane.isVisible = !isNewTabUrl(initialUrl)
+    }
+
+    /** Right-click WebView context menu exposing navigation and live DOM inspection. */
+    val webViewContextMenu: ContextMenu = ContextMenu()
 
     /** Thin indeterminate progress indicator shown while [webView] is loading a page. */
     val loadingProgressBar: ProgressBar = ProgressBar(
@@ -182,11 +208,79 @@ class BrowserTabPageFragment(
             navigateTo(bookmark.url, recordHistory = true, searchPrefix = searchEnginePrefix)
         }
 
+        webView.onInspectNodeRequested = { nodeId, _, _ ->
+            devToolsHost.inspectNode(nodeId)
+            syncActiveSurface()
+        }
+
+        webView.onWebViewContextMenuRequested = { target ->
+            showWebViewContextMenu(target)
+        }
+
         addChild(loadingProgressBar)
         addChild(newTabSurface)
-        addChild(webView)
+        addChild(devToolsHost.hostSplitPane)
 
         navigateTo(initialUrl, recordHistory = true, searchPrefix = initialSearchPrefix)
+    }
+
+    fun toggleDevTools() {
+        devToolsHost.toggle()
+        syncActiveSurface()
+    }
+
+    fun openDevTools(dockMode: DevToolsDockMode = devToolsHost.lastDockedMode) {
+        devToolsHost.open(dockMode)
+        syncActiveSurface()
+    }
+
+    fun closeDevTools() {
+        devToolsHost.close()
+        syncActiveSurface()
+    }
+
+    fun startElementInspect() {
+        devToolsHost.startElementInspect()
+        syncActiveSurface()
+    }
+
+    fun openConsoleDevTools() {
+        devToolsHost.openPanel(DevToolsPanelTab.CONSOLE)
+        syncActiveSurface()
+    }
+
+    fun showWebViewContextMenu(target: WebViewContextMenuTarget) {
+        webViewContextMenu.clearChildren()
+        webViewContextMenu.addItem(
+            MenuItem(label = "Back", shortcutText = "Alt+Left", disabled = !canGoBack) {
+                goBack()
+            }
+        )
+        webViewContextMenu.addItem(
+            MenuItem(label = "Forward", shortcutText = "Alt+Right", disabled = !canGoForward) {
+                goForward()
+            }
+        )
+        webViewContextMenu.addItem(
+            MenuItem(label = "Reload", shortcutText = "Ctrl+R") {
+                reload()
+            }
+        )
+        webViewContextMenu.addSeparator()
+        webViewContextMenu.addItem(
+            MenuItem(label = "Inspect", shortcutText = "Ctrl+Shift+I") {
+                if (target.nodeId > 0) {
+                    devToolsHost.inspectNode(target.nodeId)
+                } else {
+                    devToolsHost.startElementInspect()
+                }
+                syncActiveSurface()
+            }
+        )
+        val hasFactory = (webView.resolveActiveFactory() ?: resolveActiveFactory() ?: GenericUI.activeFactory) != null
+        if (hasFactory) {
+            webViewContextMenu.showAt(webView, target.x.toInt(), target.y.toInt())
+        }
     }
 
     /**
@@ -313,6 +407,7 @@ class BrowserTabPageFragment(
     }
 
     override fun onDestroy() {
+        devToolsHost.dispose()
         webView.dispose()
         super.onDestroy()
     }
@@ -415,6 +510,7 @@ class BrowserTabPageFragment(
         val showNewTab = isNewTabUrl(currentUrl)
         newTabSurface.isVisible = showNewTab
         webView.isVisible = !showNewTab
+        devToolsHost.hostSplitPane.isVisible = !showNewTab || devToolsHost.isOpen
         if (showNewTab) {
             loadingProgressBar.isVisible = false
         }

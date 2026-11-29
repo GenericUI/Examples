@@ -1,10 +1,10 @@
 package com.nexustools.genericui.examples.dataeditor
 
-import com.nexustools.genericui.component.system.PreferenceElement
-import com.nexustools.genericui.component.system.PreferenceElementKind
+import com.nexustools.knode.codecs.BinaryValue
+import com.nexustools.knode.codecs.BinaryValueKind
 
 /**
- * Value types supported by [EditableDataNode] with lossless conversion to and from [PreferenceElement].
+ * Value types supported by [EditableDataNode] with lossless conversion to and from [BinaryValue].
  */
 enum class DataNodeValueType(
     val displayName: String,
@@ -36,17 +36,17 @@ enum class DataNodeValueType(
         NULL -> "null"
     }
 
-    fun toPreferenceElement(
+    fun toBinaryValue(
         primitiveText: String,
-        childrenEntries: Map<String, PreferenceElement> = emptyMap(),
-        childrenList: List<PreferenceElement> = emptyList()
-    ): PreferenceElement {
+        childrenEntries: Map<String, BinaryValue> = emptyMap(),
+        childrenList: List<BinaryValue> = emptyList()
+    ): BinaryValue {
         val trimmed = primitiveText.trim()
         return when (this) {
-            OBJECT -> PreferenceElement.ofObject(childrenEntries)
-            MAP -> PreferenceElement.ofMap(childrenEntries)
-            ARRAY -> PreferenceElement.ofArray(childrenList)
-            STRING -> PreferenceElement.ofString(primitiveText)
+            OBJECT -> BinaryValue.ofObject(childrenEntries)
+            MAP -> BinaryValue.ofMap(childrenEntries)
+            ARRAY -> BinaryValue.ofArray(childrenList)
+            STRING -> BinaryValue.ofString(primitiveText)
             BYTES -> {
                 val cleaned = trimmed.removePrefix("0x").removePrefix("0X").replace(Regex("\\s+"), "")
                 val bytes = if (cleaned.isEmpty() || cleaned.length % 2 != 0) {
@@ -56,32 +56,32 @@ enum class DataNodeValueType(
                         cleaned.substring(i * 2, i * 2 + 2).toIntOrNull(16)?.toByte() ?: 0.toByte()
                     }
                 }
-                PreferenceElement.ofBytes(bytes)
+                BinaryValue.ofBytes(bytes)
             }
-            BYTE -> PreferenceElement.ofByte(
+            BYTE -> BinaryValue.ofByte(
                 trimmed.toByteOrNull()
                     ?: trimmed.toIntOrNull()?.coerceIn(Byte.MIN_VALUE.toInt(), Byte.MAX_VALUE.toInt())?.toByte()
                     ?: 0.toByte()
             )
-            SHORT -> PreferenceElement.ofShort(
+            SHORT -> BinaryValue.ofShort(
                 trimmed.toShortOrNull()
                     ?: trimmed.toIntOrNull()?.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())?.toShort()
                     ?: 0.toShort()
             )
-            INT -> PreferenceElement.ofInt(
+            INT -> BinaryValue.ofInt(
                 trimmed.toIntOrNull()
                     ?: trimmed.toDoubleOrNull()?.toInt()
                     ?: 0
             )
-            LONG -> PreferenceElement.ofLong(
+            LONG -> BinaryValue.ofLong(
                 trimmed.toLongOrNull()
                     ?: trimmed.toDoubleOrNull()?.toLong()
                     ?: 0L
             )
-            FLOAT -> PreferenceElement.ofFloat(
+            FLOAT -> BinaryValue.ofFloat(
                 trimmed.toFloatOrNull() ?: 0f
             )
-            DOUBLE -> PreferenceElement.ofDouble(
+            DOUBLE -> BinaryValue.ofDouble(
                 trimmed.toDoubleOrNull() ?: 0.0
             )
             BOOLEAN -> {
@@ -89,42 +89,47 @@ enum class DataNodeValueType(
                     "true", "1", "yes", "on" -> true
                     else -> false
                 }
-                PreferenceElement.ofBoolean(boolVal)
+                BinaryValue.ofBoolean(boolVal)
             }
-            NULL -> PreferenceElement.Null
+            NULL -> BinaryValue.Null
         }
     }
 
     companion object {
-        fun fromPreferenceElement(element: PreferenceElement): DataNodeValueType = when (element.kind) {
-            PreferenceElementKind.OBJECT -> OBJECT
-            PreferenceElementKind.MAP -> MAP
-            PreferenceElementKind.ARRAY -> ARRAY
-            PreferenceElementKind.STRING -> STRING
-            PreferenceElementKind.BYTES -> BYTES
-            PreferenceElementKind.BOOLEAN -> BOOLEAN
-            PreferenceElementKind.NULL -> NULL
-            PreferenceElementKind.NUMBER -> when (element.numberTypeTag) {
-                PreferenceElement.NUMBER_TAG_BYTE -> BYTE
-                PreferenceElement.NUMBER_TAG_SHORT -> SHORT
-                PreferenceElement.NUMBER_TAG_INT -> INT
-                PreferenceElement.NUMBER_TAG_LONG -> LONG
-                PreferenceElement.NUMBER_TAG_FLOAT -> FLOAT
-                PreferenceElement.NUMBER_TAG_DOUBLE -> DOUBLE
-                else -> DOUBLE
-            }
+        fun fromBinaryValue(element: BinaryValue): DataNodeValueType = when (element.kind) {
+            BinaryValueKind.OBJECT -> OBJECT
+            BinaryValueKind.MAP -> MAP
+            BinaryValueKind.ARRAY -> ARRAY
+            BinaryValueKind.STRING -> STRING
+            BinaryValueKind.BYTES -> BYTES
+            BinaryValueKind.BOOLEAN -> BOOLEAN
+            BinaryValueKind.NULL -> NULL
+            BinaryValueKind.INT8 -> BYTE
+            BinaryValueKind.INT16 -> SHORT
+            BinaryValueKind.INT32 -> INT
+            BinaryValueKind.INT64, BinaryValueKind.UINT64, BinaryValueKind.DATE, BinaryValueKind.UID -> LONG
+            BinaryValueKind.FLOAT32 -> FLOAT
+            BinaryValueKind.FLOAT64 -> DOUBLE
         }
 
-        fun extractPrimitiveText(element: PreferenceElement): String = when (element.kind) {
-            PreferenceElementKind.NULL -> "null"
-            PreferenceElementKind.BOOLEAN -> (element.booleanValue ?: false).toString()
-            PreferenceElementKind.NUMBER -> (element.numberValue ?: 0).toString()
-            PreferenceElementKind.STRING -> element.stringValue ?: ""
-            PreferenceElementKind.BYTES -> (element.bytesOrNull() ?: ByteArray(0)).joinToString(" ") { b ->
+        fun extractPrimitiveText(element: BinaryValue): String = when (element.kind) {
+            BinaryValueKind.NULL -> "null"
+            BinaryValueKind.BOOLEAN -> (element.booleanValue ?: false).toString()
+            BinaryValueKind.UINT64 -> (element.unsignedLongValue ?: 0UL).toString()
+            BinaryValueKind.DATE -> (element.dateEpochMillis ?: 0L).toString()
+            BinaryValueKind.UID -> (element.uidValue ?: 0UL).toString()
+            BinaryValueKind.INT8,
+            BinaryValueKind.INT16,
+            BinaryValueKind.INT32,
+            BinaryValueKind.INT64,
+            BinaryValueKind.FLOAT32,
+            BinaryValueKind.FLOAT64 -> (element.numberValue ?: 0).toString()
+            BinaryValueKind.STRING -> element.stringValue ?: ""
+            BinaryValueKind.BYTES -> (element.bytesOrNull() ?: ByteArray(0)).joinToString(" ") { b ->
                 val v = b.toInt() and 0xFF
                 "${"0123456789ABCDEF"[v ushr 4]}${"0123456789ABCDEF"[v and 0x0F]}"
             }
-            PreferenceElementKind.ARRAY, PreferenceElementKind.MAP, PreferenceElementKind.OBJECT -> ""
+            BinaryValueKind.ARRAY, BinaryValueKind.MAP, BinaryValueKind.OBJECT -> ""
         }
 
         fun fromNameOrDefault(name: String?, default: DataNodeValueType = STRING): DataNodeValueType {

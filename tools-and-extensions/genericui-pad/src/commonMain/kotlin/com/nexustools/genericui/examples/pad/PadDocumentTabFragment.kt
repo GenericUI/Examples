@@ -11,6 +11,7 @@ import com.nexustools.genericui.component.typography.MarkdownView
 import com.nexustools.genericui.enums.bootstrap.BootstrapType
 import com.nexustools.genericui.enums.bootstrap.FlexWrap
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
+import com.nexustools.genericui.style.css.CssLength
 
 /**
  * Single document tab editor [Fragment] inside `GenericUIPad`.
@@ -67,7 +68,7 @@ class PadDocumentTabFragment(
     /** Spell-check findings bar highlighting technical identifiers with red wavy underlines. */
     val spellCheckBar: HStack = HStack(gap = SpacingScale.S2).apply {
         addClass("pad-spellcheck-bar")
-        flexWrap = FlexWrap.WRAP
+        bootstrap.flexWrap = FlexWrap.WRAP
     }
 
     private val _spellCheckBadges = mutableListOf<Badge>()
@@ -296,12 +297,12 @@ class PadDocumentTabFragment(
         spellCheckBar.isVisible = true
         spellCheckBar.addChild(Label("Spell check:").apply {
             addClass("pad-spellcheck-label")
-            widthPx = 92
+            style.width = CssLength.px(92)
         })
         for (word in findings) {
             val badge = Badge(word, type = BootstrapType.DANGER, pill = true).apply {
                 addClass("pad-spellcheck-token")
-                widthPx = (word.length * 6 + 22).coerceAtLeast(64)
+                style.width = CssLength.px((word.length * 6 + 22).coerceAtLeast(64))
             }
             _spellCheckBadges.add(badge)
             spellCheckBar.addChild(badge)
@@ -311,6 +312,6 @@ class PadDocumentTabFragment(
     private fun syncEditorStyles() {
         val baseFontPx = 15f
         val scaledPx = (baseFontPx * (document.zoomPercent / 100f)).coerceIn(9f, 48f)
-        editorTextArea.getStyle().fontSizePx = scaledPx
+        editorTextArea.style.fontSize = CssLength.px(scaledPx)
     }
 }

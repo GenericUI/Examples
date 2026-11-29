@@ -1,16 +1,15 @@
 # Syntax-Highlighted CodeEditor & Regex Playground (`examples/tools-and-extensions/code-editor-and-regex-tester`)
 
-A multiplatform developer tool built with `GenericUI`, `:extensions:ui:codeeditor`, and `:extensions:ui:dsl` across all 9 backends (desktop, Android/iOS/iPadOS mobile, and web).
+A multiplatform developer tool built with `GenericUI`, `:extensions:ui:codeeditor` (`IdeCodeEditor` backed by `:extensions:ui:wysiwyg`'s `WysiwygEditor`), `:extensions:ui:wysiwyg`, and `:extensions:ui:dsl` across all 9 backends (desktop, Android/iOS/iPadOS mobile, and web).
 
 ---
 
 ## Key `GenericUI` Features & Extensions Demonstrated
 
-- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `CodeEditorRegexFragment` (`@MainAppFragment`) and `CodeEditorRegexApp` (`@AppApplication` extending `FragmentApplication` with `TitleBar`, `MenuBar`, `setThemeMode(ThemeMode.DARK)`, and `addStyleSheet(StylesPrecompiledStyleSheet)`).
-- **`getStyle()` & `getBootstrap()` Styling API**: Configures toolbar and code editor inline styles via `getStyle().apply { ... }` and updates regex match badge states via `getBootstrap()`.
-- **Multi-Language Syntax Highlighting (`IdeCodeEditor` & `CodeLanguage`)**: Live lexical syntax highlighting, line numbers, code folding (`{ ... }`), bracket matching, diagnostic squiggle underlines (`CodeDiagnostic`), and `CodeEditorTheme` switching (`DARK_IDE`, `DRACULA`, `MONOKAI`, `LIGHT_IDE`) across `KOTLIN`, `TYPESCRIPT`, `JAVASCRIPT`, `JSON`, `CSS`, `PYTHON`, `RUST`, `SQL`, and `MARKDOWN`.
+- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `CodeEditorRegexFragment` (`@MainAppFragment`) and `CodeEditorRegexApp` (`@AppApplication` extending `FragmentApplication` with `TitleBar`, `MenuBar`, `setThemeMode(ThemeMode.DARK)`, and `addStyleSheet(Resource.style.styles)`).
+- **`wysiwyg`-Backed `IdeCodeEditor` (`:extensions:ui:codeeditor` + `:extensions:ui:wysiwyg`)**: `IdeCodeEditor` wraps a virtualized `WysiwygEditor` in `WysiwygEditMode.PROGRAMMATIC_STYLED` with `CodeSyntaxWysiwygDecorator`, pure-GenericUI line-number/folding/breakpoint gutter (`CodeGutterColumn`), `CodeMinimap`, bracket matching, diagnostic squiggle underlines (`CodeDiagnostic` + `CodeDiagnosticHoverPopover`), IntelliSense `CodeCompletionPopover`, and `CodeEditorTheme` switching (`DARK_IDE`, `DRACULA`, `MONOKAI`, `LIGHT_IDE`) across `KOTLIN`, `TYPESCRIPT`, `JAVASCRIPT`, `JSON`, `CSS`, `PYTHON`, `RUST`, `SQL`, and `MARKDOWN`.
 - **Live Regular Expression Playground**: Interactive regex pattern input (`#input-regex-pattern`), case-insensitive (`#check-ignore-case`) and multiline (`#check-multiline`) flags, match count badge (`#badge-match-count`), inline editor match diagnostics, and a structured capture-group extraction table (`#table-capture-groups` with `RegexMatchRecord` and proportional `setColumnWeights(0.7f, 1.3f, 1.0f, 3.0f)`).
-- **Persistent Snippet Library (`getPreferenceStore()`)**: Built-in language presets plus custom code/regex snippet saving (`#btn-save-snippet`) and loading (`#btn-load-snippet`) backed by `IApplication.getPreferenceStore()` / `IFragment.getPreferenceStore()` and `CodeSnippetPreset`.
+- **Persistent Snippet Library (`getPreferenceStore()`)**: Built-in language presets plus custom code/regex snippet saving (`#btn-save-snippet`) and loading (`#btn-load-snippet`) backed by `PreferenceStore` and `CodeSnippetPreset`.
 - **`JestElectricRunner` Test Suite**: Full BDD and UI test coverage in `CodeEditorRegexJestTest.kt`.
 
 ---
@@ -40,7 +39,7 @@ examples/tools-and-extensions/code-editor-and-regex-tester/
 
 ---
 
-## Phase 4 Single-`commonMain` Configuration & Code
+## Configuration & Code
 
 ### `build.gradle.kts`
 
@@ -48,6 +47,7 @@ examples/tools-and-extensions/code-editor-and-regex-tester/
 plugins {
     id("com.android.kotlin.multiplatform.library") version "9.1.1"
     id("com.nexustools.genericui")
+    id("com.nexustools.knode.jest")
 }
 
 genericui {
@@ -69,6 +69,7 @@ genericui {
         all()
     }
     extensions {
+        wysiwyg()
         codeEditor()
         dsl()
     }

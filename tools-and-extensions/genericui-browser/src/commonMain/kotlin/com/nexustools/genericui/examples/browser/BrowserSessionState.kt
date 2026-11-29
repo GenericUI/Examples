@@ -1,12 +1,12 @@
 package com.nexustools.genericui.examples.browser
 
-import com.nexustools.genericui.component.system.PreferenceElement
-import com.nexustools.genericui.component.system.PreferenceObjectCodec
-import com.nexustools.genericui.component.system.PreferenceSerializable
 import com.nexustools.genericui.component.system.PreferenceStore
-import com.nexustools.genericui.io.ReadableByteBuffer
-import com.nexustools.genericui.io.WritableByteBuffer
-import com.nexustools.genericui.util.BinaryJson
+import com.nexustools.knode.codecs.BinaryJson
+import com.nexustools.knode.codecs.BinaryObjectCodec
+import com.nexustools.knode.codecs.BinarySerializableObject
+import com.nexustools.knode.codecs.BinaryValue
+import com.nexustools.knode.codecs.ReadableByteBuffer
+import com.nexustools.knode.codecs.WritableByteBuffer
 
 /**
  * Persistent browser session state stored via [PreferenceStore] and exportable/importable
@@ -16,9 +16,9 @@ data class BrowserSessionState(
     val homeUrl: String = DEFAULT_HOME_URL,
     val searchEnginePrefix: String = DEFAULT_SEARCH_PREFIX,
     val showBookmarksBar: Boolean = true
-) : PreferenceSerializable {
+) : BinarySerializableObject {
 
-    override fun toPreferenceMap(): Map<String, Any?> = linkedMapOf(
+    override fun toBinaryMap(): Map<String, Any?> = linkedMapOf(
         "homeUrl" to homeUrl,
         "searchEnginePrefix" to searchEnginePrefix,
         "showBookmarksBar" to showBookmarksBar
@@ -47,12 +47,12 @@ data class BrowserSessionState(
         }
 
         fun registerFactory() {
-            PreferenceObjectCodec.registerObjectFactory(BrowserSessionState::class) { fields ->
+            BinaryObjectCodec.registerObjectFactory(BrowserSessionState::class) { fields ->
                 fromElementMap(fields)
             }
         }
 
-        fun fromElementMap(fields: Map<String, PreferenceElement>): BrowserSessionState = BrowserSessionState(
+        fun fromElementMap(fields: Map<String, BinaryValue>): BrowserSessionState = BrowserSessionState(
             homeUrl = fields["homeUrl"]?.asString(DEFAULT_HOME_URL) ?: DEFAULT_HOME_URL,
             searchEnginePrefix = fields["searchEnginePrefix"]?.asString(DEFAULT_SEARCH_PREFIX) ?: DEFAULT_SEARCH_PREFIX,
             showBookmarksBar = fields["showBookmarksBar"]?.asBoolean(true) ?: true

@@ -30,6 +30,7 @@ import com.nexustools.genericui.enums.bootstrap.FontWeight
 import com.nexustools.genericui.enums.bootstrap.ShadowElevation
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
 import com.nexustools.genericui.style.color.RgbaColor
+import com.nexustools.genericui.style.css.CssLength
 import kotlin.math.roundToInt
 
 /**
@@ -62,7 +63,7 @@ class RegistrationWizardFragment(
     ).apply {
         id = "wizard-progress"
         label = "Step 1 of 3 (33%)"
-        heightPx = 22
+        style.height = CssLength.px(22)
     }
 
     val currentStepBadge: Badge = Badge(
@@ -85,7 +86,7 @@ class RegistrationWizardFragment(
         type = BootstrapType.INFO
     ).apply {
         id = "validation-alert"
-        heightPx = 36
+        style.height = CssLength.px(36)
     }
 
     // Step roadmap pill badges
@@ -135,7 +136,7 @@ class RegistrationWizardFragment(
         selectedValue = profile.role
     ).apply {
         id = "select-role"
-        widthPx = 220
+        style.width = CssLength.px(220)
     }
 
     val experienceSlider: RangeSlider = RangeSlider(
@@ -146,8 +147,8 @@ class RegistrationWizardFragment(
         step = 1.0
     ).apply {
         id = "slider-experience"
-        widthPx = 220
-        getStyle().apply {
+        style.width = CssLength.px(220)
+        style.apply {
             accentColor = RgbaColor.fromHex("#10B981")
         }
     }
@@ -157,7 +158,7 @@ class RegistrationWizardFragment(
         type = BootstrapType.SECONDARY
     ).apply {
         id = "badge-experience-years"
-        getBootstrap().apply {
+        bootstrap.apply {
             type = BootstrapType.SECONDARY
             fontWeight = FontWeight.SEMIBOLD
         }
@@ -190,7 +191,7 @@ class RegistrationWizardFragment(
         text = "Step 1 of 3 — Fill in Username, Email & Password, then click Next",
         type = BootstrapType.DARK
     ).apply {
-        widthPx = 430
+        style.width = CssLength.px(430)
     }
 
     val termsCheckBox: CheckBox = CheckBox(
@@ -198,7 +199,7 @@ class RegistrationWizardFragment(
         checked = profile.acceptedTerms
     ).apply {
         id = "check-terms"
-        getStyle().apply {
+        style.apply {
             accentColor = RgbaColor.fromHex("#10B981")
         }
     }
@@ -209,8 +210,8 @@ class RegistrationWizardFragment(
         size = BootstrapSize.MD
     ).apply {
         id = "btn-submit"
-        widthPx = 210
-        getBootstrap().apply {
+        style.width = CssLength.px(210)
+        bootstrap.apply {
             type = BootstrapType.SUCCESS
             size = BootstrapSize.MD
             fontWeight = FontWeight.SEMIBOLD
@@ -224,8 +225,8 @@ class RegistrationWizardFragment(
         size = BootstrapSize.MD
     ).apply {
         id = "btn-back"
-        widthPx = 120
-        getBootstrap().apply {
+        style.width = CssLength.px(120)
+        bootstrap.apply {
             type = BootstrapType.SECONDARY
             size = BootstrapSize.MD
         }
@@ -237,8 +238,8 @@ class RegistrationWizardFragment(
         size = BootstrapSize.MD
     ).apply {
         id = "btn-next"
-        widthPx = 140
-        getBootstrap().apply {
+        style.width = CssLength.px(140)
+        bootstrap.apply {
             type = BootstrapType.PRIMARY
             size = BootstrapSize.MD
             fontWeight = FontWeight.SEMIBOLD
@@ -251,14 +252,14 @@ class RegistrationWizardFragment(
         size = BootstrapSize.MD,
         outline = true
     ).apply {
-        widthPx = 140
+        style.width = CssLength.px(140)
     }
 
     val step1Panel: VStack = VStack(gap = SpacingScale.TWO).apply {
         id = "step-1-panel"
-        heightPx = 470
+        style.height = CssLength.px(470)
         addClass("wizard-step-panel")
-        getBootstrap().apply {
+        bootstrap.apply {
             padding = SpacingScale.THREE
             borderRadius = BorderRadiusStyle.MEDIUM
         }
@@ -266,9 +267,9 @@ class RegistrationWizardFragment(
 
     val step2Panel: VStack = VStack(gap = SpacingScale.TWO).apply {
         id = "step-2-panel"
-        heightPx = 470
+        style.height = CssLength.px(470)
         addClass("wizard-step-panel")
-        getBootstrap().apply {
+        bootstrap.apply {
             padding = SpacingScale.THREE
             borderRadius = BorderRadiusStyle.MEDIUM
         }
@@ -276,9 +277,9 @@ class RegistrationWizardFragment(
 
     val step3Panel: VStack = VStack(gap = SpacingScale.TWO).apply {
         id = "step-3-panel"
-        heightPx = 470
+        style.height = CssLength.px(470)
         addClass("wizard-step-panel")
-        getBootstrap().apply {
+        bootstrap.apply {
             padding = SpacingScale.THREE
             borderRadius = BorderRadiusStyle.MEDIUM
         }
@@ -327,23 +328,23 @@ class RegistrationWizardFragment(
         val rootStack = VStack(gap = SpacingScale.TWO)
 
         val headerRow = HStack(gap = SpacingScale.TWO).apply {
-            heightPx = 32
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(32)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         headerRow.addChild(Heading("Developer Onboarding Wizard", level = 3).apply {
-            widthPx = 370
+            style.width = CssLength.px(370)
         })
         headerRow.addChild(currentStepBadge)
         headerRow.addChild(validationMessageBadge)
         rootStack.addChild(headerRow)
 
         val roadmapRow = HStack(gap = SpacingScale.TWO).apply {
-            heightPx = 28
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(28)
+            bootstrap.flexWrap = FlexWrap.WRAP
             addClass("wizard-roadmap-row")
         }
         roadmapRow.addChild(Label("Wizard Roadmap:").apply {
-            widthPx = 130
+            style.width = CssLength.px(130)
         })
         roadmapRow.addChild(step1RoadmapBadge)
         roadmapRow.addChild(step2RoadmapBadge)
@@ -359,35 +360,35 @@ class RegistrationWizardFragment(
         step1Panel.addChild(Text("Choose a unique username, valid email address, and secure password."))
 
         val usernameRow = HStack(gap = SpacingScale.TWO).apply {
-            heightPx = 36
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(36)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        usernameRow.addChild(Label("Username *").apply { widthPx = 135 })
+        usernameRow.addChild(Label("Username *").apply { style.width = CssLength.px(135) })
         usernameRow.addChild(usernameInput)
-        usernameRow.addChild(Badge("Min 3 chars", type = BootstrapType.SECONDARY).apply { widthPx = 115 })
+        usernameRow.addChild(Badge("Min 3 chars", type = BootstrapType.SECONDARY).apply { style.width = CssLength.px(115) })
         step1Panel.addChild(usernameRow)
 
         val emailRow = HStack(gap = SpacingScale.TWO).apply {
-            heightPx = 36
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(36)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        emailRow.addChild(Label("Work Email *").apply { widthPx = 135 })
+        emailRow.addChild(Label("Work Email *").apply { style.width = CssLength.px(135) })
         emailRow.addChild(emailInput)
-        emailRow.addChild(Badge("Valid @ email", type = BootstrapType.SECONDARY).apply { widthPx = 115 })
+        emailRow.addChild(Badge("Valid @ email", type = BootstrapType.SECONDARY).apply { style.width = CssLength.px(115) })
         step1Panel.addChild(emailRow)
 
         val passwordRow = HStack(gap = SpacingScale.TWO).apply {
-            heightPx = 36
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(36)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        passwordRow.addChild(Label("Password *").apply { widthPx = 135 })
+        passwordRow.addChild(Label("Password *").apply { style.width = CssLength.px(135) })
         passwordRow.addChild(passwordInput)
-        passwordRow.addChild(Badge("Min 6 chars", type = BootstrapType.SECONDARY).apply { widthPx = 115 })
+        passwordRow.addChild(Badge("Min 6 chars", type = BootstrapType.SECONDARY).apply { style.width = CssLength.px(115) })
         step1Panel.addChild(passwordRow)
 
         val step1RulesCard = Card("Credential Validation Rules").apply {
-            heightPx = 175
-            getBootstrap().apply {
+            style.height = CssLength.px(175)
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 padding = SpacingScale.TWO
             }
@@ -403,26 +404,26 @@ class RegistrationWizardFragment(
         step2Panel.addChild(Heading("Step 2: Developer Profile", level = 4))
         step2Panel.addChild(Text("Select your primary engineering role and years of experience."))
         val roleRow = HStack(gap = SpacingScale.TWO).apply {
-            heightPx = 36
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(36)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        roleRow.addChild(Label("Primary Role:").apply { widthPx = 150 })
+        roleRow.addChild(Label("Primary Role:").apply { style.width = CssLength.px(150) })
         roleRow.addChild(roleSelect)
         roleRow.addChild(Badge("5 Tracks", type = BootstrapType.INFO))
         step2Panel.addChild(roleRow)
 
         val expRow = HStack(gap = SpacingScale.TWO).apply {
-            heightPx = 36
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(36)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        expRow.addChild(Label("Experience (Years):").apply { widthPx = 150 })
+        expRow.addChild(Label("Experience (Years):").apply { style.width = CssLength.px(150) })
         expRow.addChild(experienceSlider)
         expRow.addChild(experienceYearsBadge)
         step2Panel.addChild(expRow)
 
         val step2InfoCard = Card("Engineering Role Tracks").apply {
-            heightPx = 160
-            getBootstrap().apply {
+            style.height = CssLength.px(160)
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 padding = SpacingScale.TWO
             }
@@ -443,9 +444,9 @@ class RegistrationWizardFragment(
         step3Panel.addChild(submitButton)
 
         val wizardCard = Card("Onboarding Steps").apply {
-            heightPx = 530
+            style.height = CssLength.px(530)
             addClass("wizard-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.SMALL
                 padding = SpacingScale.THREE
@@ -456,9 +457,9 @@ class RegistrationWizardFragment(
         wizardCard.addChild(step3Panel)
 
         val sidebarCard = Card("Live Profile Preview & Persistence").apply {
-            heightPx = 530
+            style.height = CssLength.px(530)
             addClass("wizard-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.SMALL
                 padding = SpacingScale.THREE
@@ -466,32 +467,32 @@ class RegistrationWizardFragment(
         }
 
         val draftPanel = CollapsiblePanel("Current Draft Profile", expanded = true).apply {
-            heightPx = 225
+            style.height = CssLength.px(225)
         }
         draftPanel.addChild(liveDraftUsernameText)
         draftPanel.addChild(liveDraftEmailText)
         draftPanel.addChild(liveDraftRoleText)
         draftPanel.addChild(liveDraftExperienceText)
         val draftTermsRow = HStack(gap = SpacingScale.TWO).apply {
-            heightPx = 28
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(28)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        draftTermsRow.addChild(Label("Terms Status:").apply { widthPx = 120 })
+        draftTermsRow.addChild(Label("Terms Status:").apply { style.width = CssLength.px(120) })
         draftTermsRow.addChild(liveDraftTermsBadge)
         draftPanel.addChild(draftTermsRow)
         sidebarCard.addChild(draftPanel)
 
         val persistencePanel = CollapsiblePanel("PreferenceStore Persistence", expanded = true).apply {
-            heightPx = 215
+            style.height = CssLength.px(215)
         }
         persistencePanel.addChild(Text("Store Name: ${RegistrationProfile.DEFAULT_STORE_NAME}"))
         persistencePanel.addChild(Text("Profile Key: ${RegistrationProfile.PROFILE_KEY}"))
         persistencePanel.addChild(Text("Codec: PreferenceObjectCodec (BSON / Plist)"))
         val persistenceBadgeRow = HStack(gap = SpacingScale.TWO).apply {
-            heightPx = 28
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(28)
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        persistenceBadgeRow.addChild(Label("Storage Status:").apply { widthPx = 120 })
+        persistenceBadgeRow.addChild(Label("Storage Status:").apply { style.width = CssLength.px(120) })
         persistenceBadgeRow.addChild(Badge("Backed by PreferenceStore", type = BootstrapType.SUCCESS))
         persistenceBadgeRow.addChild(Badge("Auto-Sync", type = BootstrapType.INFO))
         persistencePanel.addChild(persistenceBadgeRow)
@@ -503,8 +504,8 @@ class RegistrationWizardFragment(
         rootStack.addChild(mainGrid)
 
         val footerRow = HStack(gap = SpacingScale.TWO).apply {
-            heightPx = 42
-            flexWrap = FlexWrap.WRAP
+            style.height = CssLength.px(42)
+            bootstrap.flexWrap = FlexWrap.WRAP
             addClass("wizard-footer")
         }
         footerRow.addChild(backButton)
@@ -716,9 +717,9 @@ class RegistrationWizardFragment(
 
     private fun setValidationStatus(message: String, type: BootstrapType) {
         validationMessageBadge.text = message
-        validationMessageBadge.type = type
+        validationMessageBadge.bootstrap.type = type
         validationAlert.messageText.text = message
-        validationAlert.type = type
+        validationAlert.bootstrap.type = type
     }
 
     private fun syncStepVisibilityAndSummary() {
@@ -739,14 +740,14 @@ class RegistrationWizardFragment(
             currentStep == 1 -> "1. Account Credentials [Active]"
             else -> "1. Account Credentials [Done]"
         }
-        step1RoadmapBadge.type = if (currentStep == 1) BootstrapType.PRIMARY else BootstrapType.SUCCESS
+        step1RoadmapBadge.bootstrap.type = if (currentStep == 1) BootstrapType.PRIMARY else BootstrapType.SUCCESS
 
         step2RoadmapBadge.text = when {
             currentStep < 2 -> "2. Developer Profile [Pending]"
             currentStep == 2 -> "2. Developer Profile [Active]"
             else -> "2. Developer Profile [Done]"
         }
-        step2RoadmapBadge.type = when {
+        step2RoadmapBadge.bootstrap.type = when {
             currentStep < 2 -> BootstrapType.SECONDARY
             currentStep == 2 -> BootstrapType.PRIMARY
             else -> BootstrapType.SUCCESS
@@ -757,7 +758,7 @@ class RegistrationWizardFragment(
             isSubmitted -> "3. Review & Terms [Submitted]"
             else -> "3. Review & Terms [Active]"
         }
-        step3RoadmapBadge.type = when {
+        step3RoadmapBadge.bootstrap.type = when {
             currentStep < 3 -> BootstrapType.SECONDARY
             isSubmitted -> BootstrapType.SUCCESS
             else -> BootstrapType.PRIMARY
@@ -786,10 +787,10 @@ class RegistrationWizardFragment(
         liveDraftExperienceText.text = "Experience: ${profile.experienceYears} years"
         if (profile.acceptedTerms) {
             liveDraftTermsBadge.text = "Terms: Accepted"
-            liveDraftTermsBadge.type = BootstrapType.SUCCESS
+            liveDraftTermsBadge.bootstrap.type = BootstrapType.SUCCESS
         } else {
             liveDraftTermsBadge.text = "Terms: Awaiting Acceptance"
-            liveDraftTermsBadge.type = BootstrapType.WARNING
+            liveDraftTermsBadge.bootstrap.type = BootstrapType.WARNING
         }
     }
 }

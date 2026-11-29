@@ -31,6 +31,7 @@ import com.nexustools.genericui.enums.dock.StudioWindowMode
 import com.nexustools.genericui.ext.dsl.bootstrap
 import com.nexustools.genericui.ext.dsl.style
 import com.nexustools.genericui.style.color.RgbaColor
+import com.nexustools.genericui.style.css.CssLength
 import com.nexustools.genericui.window.TitleBar
 
 /**
@@ -379,7 +380,7 @@ class DockWorkspaceStudioFragment : OverlayDockWorkspaceFragment(
         isHudOverlayVisible = !isHudOverlayVisible
         hudOverlayPanel.isVisible = isHudOverlayVisible
         hudStatusBadge.text = if (isHudOverlayVisible) "HUD: VISIBLE" else "HUD: HIDDEN"
-        hudStatusBadge.getBootstrap().type = if (isHudOverlayVisible) BootstrapType.SUCCESS else BootstrapType.SECONDARY
+        hudStatusBadge.bootstrap.type = if (isHudOverlayVisible) BootstrapType.SUCCESS else BootstrapType.SECONDARY
         logConsoleEvent("Floating HUD overlay visibility: $isHudOverlayVisible")
         return isHudOverlayVisible
     }
@@ -409,7 +410,7 @@ class DockWorkspaceStudioFragment : OverlayDockWorkspaceFragment(
             background = RgbaColor.fromHex("#0F172A")
         ).apply {
             id = "toolbox-color-swatches"
-            heightPx = 36
+            style.height = CssLength.px(36)
             setPaletteSwatches(
                 listOf(
                     RgbaColor.fromHex("#38BDF8"),
@@ -464,7 +465,7 @@ class DockWorkspaceStudioFragment : OverlayDockWorkspaceFragment(
         propsStack.addChild(propNotesLabel)
 
         val actionRow = HStack(gap = SpacingScale.S1).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
             val zoomInBtn = Button("Zoom +25%", BootstrapType.INFO, BootstrapSize.SM, outline = true).apply {
                 id = "btn-zoom-in"
                 onClick = {
@@ -517,7 +518,7 @@ class DockWorkspaceStudioFragment : OverlayDockWorkspaceFragment(
     private fun populateConsolePanel() {
         val consoleLayout = VStack(gap = SpacingScale.S1).apply {
             val headerRow = HStack(gap = SpacingScale.S2).apply {
-                flexWrap = FlexWrap.WRAP
+                bootstrap.flexWrap = FlexWrap.WRAP
                 addChild(Badge("CONSOLE", BootstrapType.INFO))
                 addChild(hudStatusBadge)
                 addChild(Badge("READY", BootstrapType.SUCCESS, pill = true))
@@ -533,7 +534,7 @@ class DockWorkspaceStudioFragment : OverlayDockWorkspaceFragment(
         val hudContent = VStack(gap = SpacingScale.S1).apply {
             addClass("studio-hud-overlay")
             val telemetryBadges = HStack(gap = SpacingScale.S2).apply {
-                flexWrap = FlexWrap.WRAP
+                bootstrap.flexWrap = FlexWrap.WRAP
                 addChild(Badge("60 FPS", BootstrapType.SUCCESS, pill = true))
                 addChild(Badge("GPU: Vulkan", BootstrapType.INFO, pill = true))
                 addChild(Badge("RGBA8", BootstrapType.PRIMARY, pill = true))
@@ -556,7 +557,7 @@ class DockWorkspaceStudioFragment : OverlayDockWorkspaceFragment(
                 padding = SpacingScale.S2
             }
             val metaRow = HStack(gap = SpacingScale.S2).apply {
-                flexWrap = FlexWrap.WRAP
+                bootstrap.flexWrap = FlexWrap.WRAP
                 addChild(Badge("ID: ${model.id}", BootstrapType.SECONDARY, pill = true))
                 addChild(Badge("${model.layerCount} Layers", BootstrapType.INFO, pill = true))
                 addChild(Badge("${model.zoomPercent}% Zoom", BootstrapType.PRIMARY, pill = true))

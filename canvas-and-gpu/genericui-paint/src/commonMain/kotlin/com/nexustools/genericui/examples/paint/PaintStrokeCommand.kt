@@ -1,8 +1,8 @@
 package com.nexustools.genericui.examples.paint
 
-import com.nexustools.genericui.io.ByteBuffer
-import com.nexustools.genericui.io.ReadableByteBuffer
-import com.nexustools.genericui.io.Writable
+import com.nexustools.knode.codecs.ByteBuffer
+import com.nexustools.knode.codecs.ReadableByteBuffer
+import com.nexustools.knode.codecs.WritableByteBuffer
 
 /**
  * Immutable drawing command (freehand stroke, flood fill, text stamp, eraser pass, or geometric shape)
@@ -22,9 +22,9 @@ data class PaintStrokeCommand(
     val points: List<Pair<Float, Float>> = emptyList()
 ) {
     /**
-     * Serializes this [PaintStrokeCommand] to a [Writable] binary stream.
+     * Serializes this [PaintStrokeCommand] to a [WritableByteBuffer] binary stream.
      */
-    fun writeTo(writable: Writable) {
+    fun writeTo(writable: WritableByteBuffer) {
         writable.writeInt(tool.ordinal)
         writable.writeInt(brushStyle.ordinal)
         writable.writeInt(shapeType.ordinal)
@@ -43,7 +43,7 @@ data class PaintStrokeCommand(
     }
 
     companion object {
-        internal fun writeLengthPrefixedString(writable: Writable, text: String) {
+        internal fun writeLengthPrefixedString(writable: WritableByteBuffer, text: String) {
             val encoded = ByteBuffer.fromString(text, "utf8").toByteArray()
             writable.writeInt(encoded.size)
             if (encoded.isNotEmpty()) {

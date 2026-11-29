@@ -25,6 +25,7 @@ import com.nexustools.genericui.enums.bootstrap.SpacingScale
 import com.nexustools.genericui.ext.dsl.bootstrap
 import com.nexustools.genericui.ext.dsl.style
 import com.nexustools.genericui.style.color.RgbaColor
+import com.nexustools.genericui.style.css.CssLength
 import com.nexustools.genericui.window.WindowConfiguration
 
 /**
@@ -164,7 +165,7 @@ class AdaptiveMediaCatalogFragment : HybridColumnFragment(
     }
 
     private val queueItemsContainer = VStack(gap = SpacingScale.S2).apply {
-        heightPx = 340
+        style.height = CssLength.px(340)
     }
 
     private val streamProgressBar = ProgressBar(
@@ -294,14 +295,14 @@ class AdaptiveMediaCatalogFragment : HybridColumnFragment(
                 borderRadius = BorderRadiusStyle.MEDIUM
             }
             val statusRow = HStack(gap = SpacingScale.S2).apply {
-                flexWrap = FlexWrap.WRAP
+                bootstrap.flexWrap = FlexWrap.WRAP
                 addChild(Label("Mode:"))
                 addChild(layoutModeBadge)
                 addChild(Label("Viewport:"))
                 addChild(viewportSizeBadge)
             }
             val buttonsRow = HStack(gap = SpacingScale.S2).apply {
-                flexWrap = FlexWrap.WRAP
+                bootstrap.flexWrap = FlexWrap.WRAP
                 addChild(desktopPostureButton)
                 addChild(phoneLandscapePostureButton)
                 addChild(phonePortraitPostureButton)
@@ -317,7 +318,7 @@ class AdaptiveMediaCatalogFragment : HybridColumnFragment(
                 padding = SpacingScale.S3
             }
             val metaRow = HStack(gap = SpacingScale.S2).apply {
-                flexWrap = FlexWrap.WRAP
+                bootstrap.flexWrap = FlexWrap.WRAP
                 addChild(nowPlayingGenreBadge)
                 addChild(nowPlayingDurationLabel)
                 addChild(transportStateBadge)
@@ -336,13 +337,13 @@ class AdaptiveMediaCatalogFragment : HybridColumnFragment(
                 borderRadius = BorderRadiusStyle.SMALL
             }
             val transportRow = HStack(gap = SpacingScale.S2).apply {
-                flexWrap = FlexWrap.WRAP
+                bootstrap.flexWrap = FlexWrap.WRAP
                 addChild(prevTrackButton)
                 addChild(playPauseButton)
                 addChild(nextTrackButton)
             }
             val queueActionsRow = HStack(gap = SpacingScale.S2).apply {
-                flexWrap = FlexWrap.WRAP
+                bootstrap.flexWrap = FlexWrap.WRAP
                 addChild(enqueueCurrentButton)
                 addChild(clearQueueButton)
             }
@@ -392,7 +393,7 @@ class AdaptiveMediaCatalogFragment : HybridColumnFragment(
                 onClick = { enqueueChannelById(channel.id) }
             }
             val actionRow = HStack(gap = SpacingScale.S2).apply {
-                flexWrap = FlexWrap.WRAP
+                bootstrap.flexWrap = FlexWrap.WRAP
                 addChild(selectBtn)
                 addChild(queueBtn)
                 addChild(Badge(channel.genre, BootstrapType.SECONDARY, pill = true))
@@ -428,7 +429,7 @@ class AdaptiveMediaCatalogFragment : HybridColumnFragment(
         }
         val codecProfileCard = Card("Technical Stream Profile").apply {
             val badgesRow = HStack(gap = SpacingScale.S2).apply {
-                flexWrap = FlexWrap.WRAP
+                bootstrap.flexWrap = FlexWrap.WRAP
                 addChild(Badge("4K UHD", BootstrapType.PRIMARY, pill = true))
                 addChild(Badge("HDR10", BootstrapType.INFO, pill = true))
                 addChild(Badge("60 FPS", BootstrapType.SUCCESS, pill = true))
@@ -456,7 +457,7 @@ class AdaptiveMediaCatalogFragment : HybridColumnFragment(
         nowPlayingDescriptionLabel.text = selectedChannel.description
 
         transportStateBadge.text = if (isPlaying) "PLAYING" else "PAUSED"
-        transportStateBadge.type = if (isPlaying) BootstrapType.SUCCESS else BootstrapType.WARNING
+        transportStateBadge.bootstrap.type = if (isPlaying) BootstrapType.SUCCESS else BootstrapType.WARNING
         playPauseButton.text = if (isPlaying) "Pause" else "Play"
         streamProgressBar.label = "${if (isPlaying) "LIVE" else "PAUSED"}  ${selectedChannel.durationLabel}"
 
@@ -472,7 +473,7 @@ class AdaptiveMediaCatalogFragment : HybridColumnFragment(
             val isCurrent = item.id == selectedChannel.id
             val itemCard = Card("${index + 1}. ${item.title}").apply {
                 val meta = HStack(gap = SpacingScale.S2).apply {
-                    flexWrap = FlexWrap.WRAP
+                    bootstrap.flexWrap = FlexWrap.WRAP
                     addChild(Badge(item.genre, BootstrapType.SECONDARY, pill = true))
                     addChild(Label(item.durationLabel))
                     addChild(
@@ -498,11 +499,11 @@ class AdaptiveMediaCatalogFragment : HybridColumnFragment(
         layoutModeBadge.text = mode.name
         viewportSizeBadge.text = "${activeViewportConfig.widthPx}x${activeViewportConfig.heightPx}"
 
-        desktopPostureButton.getBootstrap().type =
+        desktopPostureButton.bootstrap.type =
             if (mode == HybridLayoutMode.COLUMNS) BootstrapType.PRIMARY else BootstrapType.SECONDARY
-        phoneLandscapePostureButton.getBootstrap().type =
+        phoneLandscapePostureButton.bootstrap.type =
             if (mode == HybridLayoutMode.FULLSCREEN) BootstrapType.PRIMARY else BootstrapType.SECONDARY
-        phonePortraitPostureButton.getBootstrap().type =
+        phonePortraitPostureButton.bootstrap.type =
             if (mode == HybridLayoutMode.SINGLE) BootstrapType.PRIMARY else BootstrapType.SECONDARY
     }
 

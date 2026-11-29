@@ -42,6 +42,7 @@ import com.nexustools.genericui.ext.dsl.switch
 import com.nexustools.genericui.ext.dsl.vstack
 import com.nexustools.genericui.ext.imageprocessing.context2d.ImageBuffer2DContext
 import com.nexustools.genericui.style.color.RgbaColor
+import com.nexustools.genericui.style.css.CssCornerRadii
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -192,9 +193,9 @@ class Box2DPhysicsPlaygroundFragment : Fragment() {
                                     self.renderWorldToContext(ctx)
                                 }
                             ) {
-                                getStyle().apply {
-                                    borderRadiusPx = 8f
-                                    setCursor(CssCursor.CROSSHAIR)
+                                style.apply {
+                                    borderRadius = CssCornerRadii.px(8)
+                                    cursor = CssCursor.CROSSHAIR
                                 }
                             }
                         }
@@ -494,7 +495,7 @@ class Box2DPhysicsPlaygroundFragment : Fragment() {
         isPaused = !isPaused
         if (::pauseResumeButton.isInitialized) {
             pauseResumeButton.text = if (isPaused) "Resume" else "Pause"
-            pauseResumeButton.getBootstrap().apply {
+            pauseResumeButton.bootstrap.apply {
                 type = if (isPaused) BootstrapType.SUCCESS else BootstrapType.WARNING
                 outline = !isPaused
             }
@@ -630,7 +631,7 @@ class Box2DPhysicsPlaygroundFragment : Fragment() {
         )
         for ((preset, btn) in presets) {
             val active = preset == activePreset
-            btn.getBootstrap().apply {
+            btn.bootstrap.apply {
                 type = if (active) BootstrapType.PRIMARY else BootstrapType.SECONDARY
                 outline = !active
             }
@@ -640,7 +641,7 @@ class Box2DPhysicsPlaygroundFragment : Fragment() {
     private fun syncTelemetryLabels(statusMessage: String) {
         if (!::presetBadge.isInitialized) return
         presetBadge.text = "Scene: ${activePreset.label}"
-        presetBadge.getBootstrap().type = when (activePreset) {
+        presetBadge.bootstrap.type = when (activePreset) {
             PhysicsScenePreset.PYRAMID_STACK -> BootstrapType.PRIMARY
             PhysicsScenePreset.PENDULUM_CRADLE -> BootstrapType.INFO
             PhysicsScenePreset.BOUNCY_CASCADE -> BootstrapType.SUCCESS

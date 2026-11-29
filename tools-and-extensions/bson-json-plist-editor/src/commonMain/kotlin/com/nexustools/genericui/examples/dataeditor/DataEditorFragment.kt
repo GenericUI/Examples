@@ -32,7 +32,9 @@ import com.nexustools.genericui.enums.bootstrap.BootstrapSize
 import com.nexustools.genericui.enums.bootstrap.BootstrapType
 import com.nexustools.genericui.enums.bootstrap.FlexWrap
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
+import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.style.css.CssEdgeLengths
+import com.nexustools.genericui.style.css.CssLength
 
 /**
  * Visual multi-tab document editor [Fragment] for `.json` (JSON), `.bson` ([com.nexustools.genericui.util.BinaryJson]),
@@ -239,10 +241,10 @@ class DataEditorFragment(
 
         // 1. Top Toolbar (add buttons directly so Toolbar lays out all 8 controls across full width)
         topToolbar.addClass("editor-toolbar")
-        topToolbar.heightPx = 32
-        topToolbar.getStyle().apply {
+        topToolbar.style.apply {
+            height = CssLength.px(32)
             padding = CssEdgeLengths.px(4, 8)
-            borderRadiusPx = 6f
+            borderRadius = CssCornerRadii.px(6)
         }
         topToolbar.addChild(newJsonTabButton)
         topToolbar.addChild(newBsonTabButton)
@@ -255,12 +257,12 @@ class DataEditorFragment(
         rootStack.addChild(topToolbar)
 
         // 2. Shared Editor Workspace hosted inside the active tab of documentTabContainer
-        treeFilterField.widthPx = 310
+        treeFilterField.style.width = CssLength.px(310)
         val filterAndActionsRow = HStack(gap = SpacingScale.S1).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         filterAndActionsRow.addClass("grid-tree-toolbar")
-        filterAndActionsRow.heightPx = 28
+        filterAndActionsRow.style.height = CssLength.px(28)
         filterAndActionsRow.addChild(treeFilterField)
         filterAndActionsRow.addChild(clearFilterButton)
         filterAndActionsRow.addChild(expandAllButton)
@@ -274,14 +276,14 @@ class DataEditorFragment(
         editorWorkspaceStack.addChild(documentGridTree)
 
         // Selected-Node Quick Inspector Bar
-        nodeKeyField.widthPx = 130
-        nodeTypeSelect.widthPx = 155
-        nodeValueField.widthPx = 150
+        nodeKeyField.style.width = CssLength.px(130)
+        nodeTypeSelect.style.width = CssLength.px(155)
+        nodeValueField.style.width = CssLength.px(150)
         val inspectorRow = HStack(gap = SpacingScale.S1).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         inspectorRow.addClass("inspector-toolbar")
-        inspectorRow.heightPx = 28
+        inspectorRow.style.height = CssLength.px(28)
         inspectorRow.addChild(Label("Node Inspector:"))
         inspectorRow.addChild(nodeKeyField)
         inspectorRow.addChild(nodeTypeSelect)
@@ -298,13 +300,13 @@ class DataEditorFragment(
         // 3. Visual Format & Storage Comparison Card
         val formatCard = Card("Document Format & Binary Size Comparison")
         formatCard.addClass("format-comparison-card")
-        formatCard.heightPx = 104
+        formatCard.style.height = CssLength.px(104)
 
-        formatSelector.widthPx = 210
+        formatSelector.style.width = CssLength.px(210)
         val formatHeaderRow = HStack(gap = SpacingScale.S2).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        formatHeaderRow.heightPx = 26
+        formatHeaderRow.style.height = CssLength.px(26)
         formatHeaderRow.addChild(Label("Active Document Format:"))
         formatHeaderRow.addChild(activeFormatBadge)
         formatHeaderRow.addChild(formatSelector)
@@ -315,13 +317,13 @@ class DataEditorFragment(
 
         formatCard.addChild(sizeComparisonSummaryLabel)
 
-        jsonSizeBar.widthPx = 395
-        bsonSizeBar.widthPx = 395
-        plistSizeBar.widthPx = 395
+        jsonSizeBar.style.width = CssLength.px(395)
+        bsonSizeBar.style.width = CssLength.px(395)
+        plistSizeBar.style.width = CssLength.px(395)
         val barsRow = HStack(gap = SpacingScale.S2).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
-        barsRow.heightPx = 20
+        barsRow.style.height = CssLength.px(20)
         barsRow.addChild(jsonSizeBar)
         barsRow.addChild(bsonSizeBar)
         barsRow.addChild(plistSizeBar)
@@ -342,12 +344,14 @@ class DataEditorFragment(
 
         // 4. Status Bar (add children directly so StatusBar lays them out across full width)
         statusBar.addClass("status-bar")
-        statusBar.heightPx = 28
-        statusBar.getStyle().padding = com.nexustools.genericui.style.css.CssEdgeLengths.symmetric(
-            vertical = com.nexustools.genericui.style.css.CssLength.px(4f),
-            horizontal = com.nexustools.genericui.style.css.CssLength.px(8f)
-        )
-        statusMessageLabel.widthPx = 560
+        statusBar.style.apply {
+            height = CssLength.px(28)
+            padding = CssEdgeLengths.symmetric(
+                vertical = CssLength.px(4f),
+                horizontal = CssLength.px(8f)
+            )
+        }
+        statusMessageLabel.style.width = CssLength.px(560)
         statusBar.addChild(Label("Selected:"))
         statusBar.addChild(selectedPathBadge)
         statusBar.addChild(selectedTypeBadge)
@@ -1284,7 +1288,7 @@ class DataEditorFragment(
 
         selectedPathBadge.text = path
         selectedTypeBadge.text = selected.valueType.badgeLabel
-        selectedTypeBadge.getBootstrap().type = badgeTypeForValueType(selected.valueType)
+        selectedTypeBadge.bootstrap.type = badgeTypeForValueType(selected.valueType)
 
         nodeKeyField.value = selected.keyOrIndex
         val canRenameKey = parent != null &&
@@ -1375,17 +1379,17 @@ class DataEditorFragment(
 
     private fun refreshFormatComparisonCard(tab: DataDocumentTabState) {
         activeFormatBadge.text = tab.format.shortBadge
-        activeFormatBadge.getBootstrap().type = when (tab.format) {
+        activeFormatBadge.bootstrap.type = when (tab.format) {
             DataFormat.JSON -> BootstrapType.PRIMARY
             DataFormat.BINARY_JSON_BSON -> BootstrapType.INFO
             DataFormat.BINARY_PLIST -> BootstrapType.SUCCESS
         }
-        convertToJsonButton.getBootstrap().outline = (tab.format != DataFormat.JSON)
-        convertToBsonButton.getBootstrap().outline = (tab.format != DataFormat.BINARY_JSON_BSON)
-        convertToPlistButton.getBootstrap().outline = (tab.format != DataFormat.BINARY_PLIST)
+        convertToJsonButton.bootstrap.outline = (tab.format != DataFormat.JSON)
+        convertToBsonButton.bootstrap.outline = (tab.format != DataFormat.BINARY_JSON_BSON)
+        convertToPlistButton.bootstrap.outline = (tab.format != DataFormat.BINARY_PLIST)
         formatSelector.selectedValue = tab.format.name
 
-        val element = tab.toPreferenceElement()
+        val element = tab.toBinaryValue()
         val sizes = DataDocumentCodec.computeFormatSizes(element, preferences.prettyPrintIndent)
         val jsonSize = sizes[DataFormat.JSON] ?: 0
         val bsonSize = sizes[DataFormat.BINARY_JSON_BSON] ?: 0

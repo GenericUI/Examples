@@ -1,9 +1,9 @@
 package com.nexustools.genericui.examples.wizard
 
-import com.nexustools.genericui.component.system.PreferenceElement
-import com.nexustools.genericui.component.system.PreferenceObjectCodec
-import com.nexustools.genericui.component.system.PreferenceSerializable
 import com.nexustools.genericui.component.system.PreferenceStore
+import com.nexustools.knode.codecs.BinaryObjectCodec
+import com.nexustools.knode.codecs.BinarySerializableObject
+import com.nexustools.knode.codecs.BinaryValue
 
 /**
  * Persisted registration profile model for the Validated Registration Wizard example
@@ -15,9 +15,9 @@ data class RegistrationProfile(
     val role: String = "Developer",
     val experienceYears: Int = 3,
     val acceptedTerms: Boolean = false
-) : PreferenceSerializable {
+) : BinarySerializableObject {
 
-    override fun toPreferenceMap(): Map<String, Any?> = linkedMapOf(
+    override fun toBinaryMap(): Map<String, Any?> = linkedMapOf(
         "username" to username,
         "email" to email,
         "role" to role,
@@ -41,12 +41,12 @@ data class RegistrationProfile(
         }
 
         fun registerFactory() {
-            PreferenceObjectCodec.registerObjectFactory(RegistrationProfile::class) { fields ->
+            BinaryObjectCodec.registerObjectFactory(RegistrationProfile::class) { fields ->
                 fromElementMap(fields)
             }
         }
 
-        fun fromElementMap(fields: Map<String, PreferenceElement>): RegistrationProfile {
+        fun fromElementMap(fields: Map<String, BinaryValue>): RegistrationProfile {
             val user = fields["username"]?.asString("") ?: ""
             val mail = fields["email"]?.asString("") ?: ""
             val roleVal = fields["role"]?.asString("Developer") ?: "Developer"

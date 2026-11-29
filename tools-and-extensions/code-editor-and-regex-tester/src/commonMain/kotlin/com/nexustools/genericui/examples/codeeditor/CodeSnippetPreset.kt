@@ -1,8 +1,8 @@
 package com.nexustools.genericui.examples.codeeditor
 
-import com.nexustools.genericui.component.system.PreferenceElement
-import com.nexustools.genericui.component.system.PreferenceSerializable
 import com.nexustools.genericui.component.system.PreferenceStore
+import com.nexustools.knode.codecs.BinarySerializableObject
+import com.nexustools.knode.codecs.BinaryValue
 
 /**
  * Reusable syntax-highlighted code snippet and default regular expression preset
@@ -14,9 +14,9 @@ data class CodeSnippetPreset(
     val language: String,
     val code: String,
     val defaultRegex: String
-) : PreferenceSerializable {
+) : BinarySerializableObject {
 
-    override fun toPreferenceMap(): Map<String, Any?> = linkedMapOf(
+    override fun toBinaryMap(): Map<String, Any?> = linkedMapOf(
         "id" to id,
         "title" to title,
         "language" to language,
@@ -30,7 +30,7 @@ data class CodeSnippetPreset(
         }
 
         fun registerWithPreferenceStore() {
-            PreferenceStore.registerObjectFactory<CodeSnippetPreset> { fields: Map<String, PreferenceElement> ->
+            PreferenceStore.registerObjectFactory<CodeSnippetPreset> { fields: Map<String, BinaryValue> ->
                 CodeSnippetPreset(
                     id = fields["id"]?.asString("custom") ?: "custom",
                     title = fields["title"]?.asString("Untitled Snippet") ?: "Untitled Snippet",

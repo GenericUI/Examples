@@ -1,13 +1,13 @@
 package com.nexustools.genericui.examples.dataeditor
 
-import com.nexustools.genericui.component.system.PreferenceElement
-import com.nexustools.genericui.component.system.PreferenceElementKind
-import com.nexustools.genericui.component.system.PreferenceObjectCodec
-import com.nexustools.genericui.io.ByteBuffer
-import com.nexustools.genericui.io.ReadableByteBuffer
-import com.nexustools.genericui.io.WritableByteBuffer
-import com.nexustools.genericui.util.BinaryJson
-import com.nexustools.genericui.util.BinaryPlist
+import com.nexustools.knode.codecs.BinaryJson
+import com.nexustools.knode.codecs.BinaryObjectCodec
+import com.nexustools.knode.codecs.BinaryPlist
+import com.nexustools.knode.codecs.BinaryValue
+import com.nexustools.knode.codecs.BinaryValueKind
+import com.nexustools.knode.codecs.ByteBuffer
+import com.nexustools.knode.codecs.ReadableByteBuffer
+import com.nexustools.knode.codecs.WritableByteBuffer
 
 /**
  * Multi-format document codec bridging UTF-8 JSON strings, [BinaryJson] (`.bson` / `.bjson`),
@@ -17,9 +17,9 @@ import com.nexustools.genericui.util.BinaryPlist
 object DataDocumentCodec {
 
     /**
-     * Formats a [PreferenceElement] tree as pretty-printed, indented JSON text.
+     * Formats a [BinaryValue] tree as pretty-printed, indented JSON text.
      */
-    fun formatPrettyJson(element: PreferenceElement, indentSpaces: Int = 2): String {
+    fun formatPrettyJson(element: BinaryValue, indentSpaces: Int = 2): String {
         val step = indentSpaces.coerceIn(1, 8)
         val sb = StringBuilder()
         writePrettyJson(sb, element, currentIndent = 0, indentStep = step)
@@ -27,98 +27,102 @@ object DataDocumentCodec {
     }
 
     /**
-     * Formats a [PreferenceElement] tree as compact single-line JSON text.
+     * Formats a [BinaryValue] tree as compact single-line JSON text.
      */
-    fun formatCompactJson(element: PreferenceElement): String =
-        PreferenceObjectCodec.elementToJson(element)
+    fun formatCompactJson(element: BinaryValue): String =
+        BinaryObjectCodec.valueToJson(element)
 
     /**
-     * Parses a JSON string into a [PreferenceElement] tree, throwing an [IllegalArgumentException]
+     * Parses a JSON string into a [BinaryValue] tree, throwing an [IllegalArgumentException]
      * if the input is blank or structurally malformed.
      */
-    fun parseJsonString(jsonText: String): PreferenceElement {
+    fun parseJsonString(jsonText: String): BinaryValue {
         val trimmed = jsonText.trim()
         require(trimmed.isNotEmpty()) { "JSON string cannot be empty." }
         validateJsonStructure(trimmed)
-        return PreferenceObjectCodec.fromJsonElement(trimmed)
+        return BinaryObjectCodec.jsonToValue(trimmed)
     }
 
     /**
-     * Encodes a [PreferenceElement] tree into [BinaryJson] (`.bson`) bytes via [WritableByteBuffer].
+     * Encodes a [BinaryValue] tree into [BinaryJson] (`.bson`) bytes via [WritableByteBuffer].
      */
-    fun encodeBinaryJson(element: PreferenceElement): ByteArray {
+    fun encodeBinaryJson(element: BinaryValue): ByteArray {
         val writable = WritableByteBuffer(256)
-        BinaryJson.encodeElement(element, writable)
+        BinaryJson.encodeValue(element, writable)
         return writable.toByteArray()
     }
 
     /**
-     * Encodes a [PreferenceElement] tree into a [ByteBuffer] in [BinaryJson] format.
+     * Encodes a [BinaryValue] tree into a [ByteBuffer] in [BinaryJson] format.
      */
     fun encodeBinaryJsonToBuffer(
-        element: PreferenceElement,
+        element: BinaryValue,
         writable: WritableByteBuffer = WritableByteBuffer(256)
     ): ByteBuffer {
-        BinaryJson.encodeElement(element, writable)
+        BinaryJson.encodeValue(element, writable)
         return writable.toByteBuffer()
     }
 
     /**
-     * Decodes [BinaryJson] (`.bson` / `.bjson`) bytes into a [PreferenceElement] tree.
+     * Decodes [BinaryJson] (`.bson` / `.bjson`) bytes into a [BinaryValue] tree.
      * Also detects standard little-endian BSON document headers so external `.bson` files decode cleanly.
      */
-    fun decodeBinaryJson(bytes: ByteArray): PreferenceElement {
-        if (bytes.isEmpty()) return PreferenceElement.Null
+    fun decodeBinaryJson(bytes: ByteArray): BinaryValue {
+        if (bytes.isEmpty()) return BinaryValue.Null
         if (isStandardLittleEndianBson(bytes)) {
-            val decoded = runCatching { decodeStandardLittleEndianBson(bytes, 0).first }.getOrNull()
+            val decoded = try {
+                decodeStandardLittleEndianBson(bytes, 0).first
+            } catch (_: Throwable) {
+                null
+            }
             if (decoded != null) return decoded
         }
-        return BinaryJson.decodeElement(ByteBuffer.wrap(bytes))
+        return BinaryJson.decodeValue(ByteBuffer.wrap(bytes))
     }
 
     /**
      * Decodes [BinaryJson] from a [ReadableByteBuffer].
      */
-    suspend fun decodeBinaryJson(readable: ReadableByteBuffer): PreferenceElement =
-        BinaryJson.decodeElement(readable)
+    suspend fun decodeBinaryJson(readable: ReadableByteBuffer): BinaryValue =
+        BinaryJson.decodeValue(readable)
 
     /**
-     * Encodes a [PreferenceElement] tree into Apple [BinaryPlist] (`bplist00`) bytes via [WritableByteBuffer].
+     * Encodes a [BinaryValue] tree into Apple [BinaryPlist] (`bplist00`) bytes via [WritableByteBuffer].
      */
-    fun encodeBinaryPlist(element: PreferenceElement): ByteArray {
+    fun encodeBinaryPlist(element: BinaryValue): ByteArray {
         val writable = WritableByteBuffer(256)
-        BinaryPlist.encodeElement(element, writable)
+        BinaryPlist.encodeValue(element, writable)
         return writable.toByteArray()
     }
 
     /**
-     * Encodes a [PreferenceElement] tree into a [ByteBuffer] in Apple [BinaryPlist] (`bplist00`) format.
+     * Encodes a [BinaryValue] tree into a [ByteBuffer] in Apple [BinaryPlist] (`bplist00`) format.
      */
     fun encodeBinaryPlistToBuffer(
-        element: PreferenceElement,
+        element: BinaryValue,
         writable: WritableByteBuffer = WritableByteBuffer(256)
     ): ByteBuffer {
-        BinaryPlist.encodeElement(element, writable)
+        BinaryPlist.encodeValue(element, writable)
         return writable.toByteBuffer()
     }
 
     /**
-     * Decodes Apple [BinaryPlist] (`bplist00`) bytes into a [PreferenceElement] tree.
+     * Decodes Apple [BinaryPlist] (`bplist00`) bytes into a [BinaryValue] tree.
      */
-    fun decodeBinaryPlist(bytes: ByteArray): PreferenceElement =
-        BinaryPlist.decodeElement(ByteBuffer.wrap(bytes))
+    fun decodeBinaryPlist(bytes: ByteArray): BinaryValue =
+        BinaryPlist.decodeValue(ByteBuffer.wrap(bytes))
 
     /**
      * Decodes Apple [BinaryPlist] (`bplist00`) from a [ReadableByteBuffer].
      */
-    suspend fun decodeBinaryPlist(readable: ReadableByteBuffer): PreferenceElement =
-        BinaryPlist.decodeElement(readable)
+    suspend fun decodeBinaryPlist(readable: ReadableByteBuffer): BinaryValue =
+        BinaryPlist.decodeValue(readable.readAllBuffer())
 
     /**
      * Encodes [element] into the specified target [format].
      */
     fun encodeToBytes(
-        element: PreferenceElement,
+        element: BinaryValue,
         format: DataFormat,
         prettyJsonIndent: Int = 2
     ): ByteArray = when (format) {
@@ -135,20 +139,20 @@ object DataDocumentCodec {
     }
 
     /**
-     * Auto-detects (or uses [explicitFormat]) and decodes [bytes] into a `(DataFormat, PreferenceElement)` pair.
+     * Auto-detects (or uses [explicitFormat]) and decodes [bytes] into a `(DataFormat, BinaryValue)` pair.
      */
     fun decodeFromBytes(
         bytes: ByteArray,
         explicitFormat: DataFormat? = null,
         fileNameHint: String? = null
-    ): Pair<DataFormat, PreferenceElement> {
+    ): Pair<DataFormat, BinaryValue> {
         val detected = explicitFormat ?: detectFormat(fileNameHint, bytes)
         val element = when (detected) {
             DataFormat.BINARY_PLIST -> decodeBinaryPlist(bytes)
             DataFormat.BINARY_JSON_BSON -> decodeBinaryJson(bytes)
             DataFormat.JSON -> {
                 val text = ByteBuffer.wrap(bytes).toString("utf8")
-                PreferenceObjectCodec.fromJsonElement(text)
+                BinaryObjectCodec.jsonToValue(text)
             }
         }
         return detected to element
@@ -196,7 +200,7 @@ object DataDocumentCodec {
      * Computes encoded byte sizes across all 3 formats for live comparison in the editor UI.
      */
     fun computeFormatSizes(
-        element: PreferenceElement,
+        element: BinaryValue,
         prettyJsonIndent: Int = 2
     ): Map<DataFormat, Int> {
         val jsonBytes = encodeToBytes(element, DataFormat.JSON, prettyJsonIndent)
@@ -212,7 +216,7 @@ object DataDocumentCodec {
     /**
      * Formats a concise summary comparing the document's byte size in JSON, BinaryJson (BSON), and BinaryPlist (`bplist00`).
      */
-    fun formatSizeComparison(element: PreferenceElement, prettyJsonIndent: Int = 2): String {
+    fun formatSizeComparison(element: BinaryValue, prettyJsonIndent: Int = 2): String {
         val prettySize = formatPrettyJson(element, prettyJsonIndent).encodeToByteArray().size
         val compactSize = formatCompactJson(element).encodeToByteArray().size
         val bsonSize = encodeBinaryJson(element).size
@@ -308,14 +312,22 @@ object DataDocumentCodec {
 
     private fun writePrettyJson(
         sb: StringBuilder,
-        element: PreferenceElement,
+        element: BinaryValue,
         currentIndent: Int,
         indentStep: Int
     ) {
         when (element.kind) {
-            PreferenceElementKind.NULL -> sb.append("null")
-            PreferenceElementKind.BOOLEAN -> sb.append(if (element.booleanValue == true) "true" else "false")
-            PreferenceElementKind.NUMBER -> {
+            BinaryValueKind.NULL -> sb.append("null")
+            BinaryValueKind.BOOLEAN -> sb.append(if (element.booleanValue == true) "true" else "false")
+            BinaryValueKind.UINT64 -> sb.append((element.unsignedLongValue ?: 0UL).toString())
+            BinaryValueKind.DATE -> sb.append((element.dateEpochMillis ?: 0L).toString())
+            BinaryValueKind.UID -> sb.append((element.uidValue ?: 0UL).toString())
+            BinaryValueKind.INT8,
+            BinaryValueKind.INT16,
+            BinaryValueKind.INT32,
+            BinaryValueKind.INT64,
+            BinaryValueKind.FLOAT32,
+            BinaryValueKind.FLOAT64 -> {
                 val n = element.numberValue
                 val d = n?.toDouble() ?: 0.0
                 if (d.isNaN() || d.isInfinite()) {
@@ -324,8 +336,8 @@ object DataDocumentCodec {
                     sb.append(n.toString())
                 }
             }
-            PreferenceElementKind.STRING -> appendEscapedJsonString(sb, element.stringValue ?: "")
-            PreferenceElementKind.BYTES -> {
+            BinaryValueKind.STRING -> appendEscapedJsonString(sb, element.stringValue ?: "")
+            BinaryValueKind.BYTES -> {
                 val raw = element.bytesOrNull() ?: ByteArray(0)
                 val hex = raw.joinToString("") { b ->
                     val v = b.toInt() and 0xFF
@@ -333,7 +345,7 @@ object DataDocumentCodec {
                 }
                 appendEscapedJsonString(sb, "0x$hex")
             }
-            PreferenceElementKind.ARRAY -> {
+            BinaryValueKind.ARRAY -> {
                 val items = element.arrayElements
                 if (items.isEmpty()) {
                     sb.append("[]")
@@ -349,7 +361,7 @@ object DataDocumentCodec {
                 }
                 sb.append(" ".repeat(currentIndent)).append(']')
             }
-            PreferenceElementKind.MAP, PreferenceElementKind.OBJECT -> {
+            BinaryValueKind.MAP, BinaryValueKind.OBJECT -> {
                 val entries = element.mapEntries.entries.toList()
                 if (entries.isEmpty()) {
                     sb.append("{}")
@@ -400,11 +412,11 @@ object DataDocumentCodec {
         return declaredLen == bytes.size
     }
 
-    private fun decodeStandardLittleEndianBson(bytes: ByteArray, startOffset: Int): Pair<PreferenceElement, Int> {
+    private fun decodeStandardLittleEndianBson(bytes: ByteArray, startOffset: Int): Pair<BinaryValue, Int> {
         val docSize = readIntLE(bytes, startOffset)
         val endOffset = (startOffset + docSize).coerceAtMost(bytes.size)
         var pos = startOffset + 4
-        val fields = LinkedHashMap<String, PreferenceElement>()
+        val fields = LinkedHashMap<String, BinaryValue>()
         while (pos < endOffset - 1) {
             val typeTag = bytes[pos++].toInt() and 0xFF
             if (typeTag == 0x00) break
@@ -414,33 +426,33 @@ object DataDocumentCodec {
             val (elem, nextPos) = when (typeTag) {
                 0x01 -> {
                     val bits = readLongLE(bytes, pos)
-                    PreferenceElement.ofDouble(Double.fromBits(bits)) to (pos + 8)
+                    BinaryValue.ofDouble(Double.fromBits(bits)) to (pos + 8)
                 }
                 0x02 -> {
                     val strLen = readIntLE(bytes, pos)
                     val strStart = pos + 4
                     val contentLen = (strLen - 1).coerceAtLeast(0)
                     val s = bytes.decodeToString(strStart, (strStart + contentLen).coerceAtMost(endOffset))
-                    PreferenceElement.ofString(s) to (strStart + strLen)
+                    BinaryValue.ofString(s) to (strStart + strLen)
                 }
                 0x03 -> decodeStandardLittleEndianBson(bytes, pos)
                 0x04 -> {
                     val (arrObj, next) = decodeStandardLittleEndianBson(bytes, pos)
-                    PreferenceElement.ofArray(arrObj.mapEntries.values.toList()) to next
+                    BinaryValue.ofArray(arrObj.mapEntries.values.toList()) to next
                 }
                 0x08 -> {
                     val b = bytes[pos] != 0.toByte()
-                    PreferenceElement.ofBoolean(b) to (pos + 1)
+                    BinaryValue.ofBoolean(b) to (pos + 1)
                 }
-                0x0A -> PreferenceElement.Null to pos
-                0x10 -> PreferenceElement.ofInt(readIntLE(bytes, pos)) to (pos + 4)
-                0x12 -> PreferenceElement.ofLong(readLongLE(bytes, pos)) to (pos + 8)
-                else -> PreferenceElement.Null to endOffset
+                0x0A -> BinaryValue.Null to pos
+                0x10 -> BinaryValue.ofInt(readIntLE(bytes, pos)) to (pos + 4)
+                0x12 -> BinaryValue.ofLong(readLongLE(bytes, pos)) to (pos + 8)
+                else -> BinaryValue.Null to endOffset
             }
             fields[key] = elem
             pos = nextPos
         }
-        return PreferenceElement.ofObject(fields) to endOffset
+        return BinaryValue.ofObject(fields) to endOffset
     }
 
     private fun indexOfZeroByte(bytes: ByteArray, start: Int, limit: Int): Int {

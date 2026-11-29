@@ -15,6 +15,7 @@ import com.nexustools.genericui.component.fragment.helper.TabbedFragmentConfig
 import com.nexustools.genericui.component.layout.FlexBox
 import com.nexustools.genericui.component.layout.HStack
 import com.nexustools.genericui.component.layout.VStack
+import com.nexustools.genericui.component.layout.styled.StyledContainer
 import com.nexustools.genericui.component.shell.Application
 import com.nexustools.genericui.component.shell.CheckMenuItem
 import com.nexustools.genericui.component.shell.ContextMenu
@@ -36,16 +37,20 @@ import com.nexustools.genericui.enums.bootstrap.JustifyContent
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
 import com.nexustools.genericui.enums.css.CssBorderStyle
 import com.nexustools.genericui.enums.ui.ThemeMode
-import com.nexustools.genericui.io.ReadableByteBuffer
-import com.nexustools.genericui.io.WritableByteBuffer
+import com.nexustools.genericui.ext.wysiwyg.WysiwygEditMode
+import com.nexustools.genericui.ext.wysiwyg.WysiwygField
+import com.nexustools.genericui.ext.wysiwyg.WysiwygFocusStyleMode
 import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.style.css.CssEdgeLengths
 import com.nexustools.genericui.style.css.CssLength
+import com.nexustools.knode.codecs.ReadableByteBuffer
+import com.nexustools.knode.codecs.WritableByteBuffer
 
 /**
  * Multi-tab Desktop and Mobile web browser extending [TabbedFragment] with
- * [TabbedChromeStyle.CHROMIUM] chrome, titlebar-aware desktop tabs, a pill [StyledTextField]
- * omnibox, circular [StyledButton] toolbar controls, and accessible [Label.target] settings.
+ * [TabbedChromeStyle.CHROMIUM] chrome, titlebar-aware desktop tabs, a unified Chromium
+ * [WysiwygField] omnibox pill, circular [StyledButton] toolbar controls, and accessible
+ * [Label.target] settings.
  *
  * Starts with **0 open pages** displaying a clean `GenericUI Browser` New Tab / Search landing view.
  * Submitting any URL or search query from the top omnibox or New Tab search field opens (or navigates)
@@ -73,6 +78,7 @@ class GenericUIBrowserFragment(
     private var _sessionState: BrowserSessionState = BrowserSessionState()
     private val _bookmarks = BrowserBookmark.defaultBookmarks().toMutableList()
     private val _globalHistory = mutableListOf<BrowserHistoryEntry>()
+    private val sitePermissionsByOrigin = LinkedHashMap<String, MutableMap<String, Boolean>>()
     private var dynamicTabCounter: Int = 0
     private var historySequence: Long = 0L
     private var explicitThemeOverride: ThemeMode? = null
@@ -80,9 +86,13 @@ class GenericUIBrowserFragment(
     private var lastResponsiveSyncedMode: TabbedChromeMode? = null
     private var lastBookmarksBarVisible: Boolean? = null
     private var lastStageEmptyVisible: Boolean? = null
+    private val urlSyntaxStyler: ChromiumUrlSyntaxStyler = ChromiumUrlSyntaxStyler { explicitThemeOverride }
     private val browserThemeChangeListener: (ThemeMode) -> Unit = {
         syncBrowserThemeVisuals()
     }
+
+    /** Anchored Chromium Site Info & Permissions popover opened from the omnibox left button. */
+    val siteInfoPopover: BrowserSiteInfoPopover = BrowserSiteInfoPopover()
 
     /** Current persisted [BrowserSessionState]. */
     val sessionState: BrowserSessionState
@@ -119,38 +129,40 @@ class GenericUIBrowserFragment(
     val navToolbar: VStack = VStack(gapPx = 0).apply {
         id = "browser-nav-toolbar"
         addClass("browser-nav-toolbar")
-        getStyle().apply {
-            setWidth(CssLength.PERCENT_100)
-            setFlexGrow(1f)
+        style.update {
+            width = CssLength.PERCENT_100
+            flexGrow = 1f
         }
     }
 
     // --- Desktop Browser Navigation & Pill Omnibox Toolbar ---
     val desktopToolbarRow: HStack = HStack(gapPx = 8).apply {
-        alignItems = AlignItems.CENTER
-        justifyContent = JustifyContent.BETWEEN
-        flexWrap = FlexWrap.NOWRAP
+        bootstrap.apply {
+            alignItems = AlignItems.CENTER
+            justifyContent = JustifyContent.BETWEEN
+            flexWrap = FlexWrap.NOWRAP
+        }
         addClass("browser-desktop-toolbar")
-        getStyle().apply {
-            setWidth(CssLength.PERCENT_100)
-            setFlexGrow(1f)
-            setPadding(CssEdgeLengths.px(4, 8, 4, 8))
+        style.apply {
+            width = CssLength.PERCENT_100
+            flexGrow = 1f
+            padding = CssEdgeLengths.px(4, 8, 4, 8)
         }
     }
     val navLeadingGroup: HStack = HStack(gapPx = 4).apply {
-        alignItems = AlignItems.CENTER
+        bootstrap.alignItems = AlignItems.CENTER
         addClass("browser-toolbar-group")
     }
     val omniboxGroup: HStack = HStack(gapPx = 6).apply {
-        alignItems = AlignItems.CENTER
+        bootstrap.alignItems = AlignItems.CENTER
         addClass("browser-omnibox-group")
-        getStyle().apply {
-            setFlexGrow(1f)
-            setMinWidthPx(220)
+        style.apply {
+            flexGrow = 1f
+            minWidth = CssLength.px(220)
         }
     }
     val navTrailingGroup: HStack = HStack(gapPx = 4).apply {
-        alignItems = AlignItems.CENTER
+        bootstrap.alignItems = AlignItems.CENTER
         addClass("browser-toolbar-group")
     }
     val navBackButton: StyledButton = StyledButton("←", type = null, size = BootstrapSize.SM).apply {
@@ -173,17 +185,47 @@ class GenericUIBrowserFragment(
         addClass("browser-icon-btn")
         tooltipText = "Home"
     }
-    val securityLockBadge: StyledButton = StyledButton("ⓘ", type = null, size = BootstrapSize.SM).apply {
-        id = "browser-security-badge"
-        addClass("browser-security-badge")
+    val siteInfoButton: StyledButton = StyledButton("ⓘ", type = null, size = BootstrapSize.SM).apply {
+        id = "browser-site-info-btn"
+        addClass("browser-site-info-btn", "browser-security-badge")
         tooltipText = "New Tab"
     }
-    val omniboxField: StyledTextField = StyledTextField(
-        value = "",
-        placeholder = "Search or enter web address",
-        multilineMode = false
+    val securityLockBadge: StyledButton
+        get() = siteInfoButton
+
+    val omniboxField: WysiwygField = WysiwygField(
+        initialText = "",
+        mode = WysiwygEditMode.PROGRAMMATIC_STYLED,
+        focusStyleMode = WysiwygFocusStyleMode.PLAIN_ON_FOCUS,
+        decorator = urlSyntaxStyler,
+        placeholder = "Search or enter web address"
     ).apply {
         id = "browser-omnibox"
+        addClass("browser-omnibox-field")
+        selectAllOnFocus = true
+    }
+    val bookmarkStarButton: StyledButton = StyledButton("☆", type = null, size = BootstrapSize.SM).apply {
+        id = "browser-bookmark-btn"
+        addClass("browser-bookmark-btn")
+        tooltipText = "Bookmark this tab"
+        isEnabled = false
+    }
+    val omniboxPillRow: HStack = HStack(gapPx = 4).apply {
+        bootstrap.apply {
+            alignItems = AlignItems.CENTER
+            flexWrap = FlexWrap.NOWRAP
+        }
+        addClass("browser-omnibox-pill-row")
+        style.apply {
+            width = CssLength.PERCENT_100
+            height = CssLength.PERCENT_100
+        }
+    }
+    val omniboxPill: StyledContainer = StyledContainer(
+        classPrefix = "browser-omnibox-pill",
+        tagName = "genericui:omnibox-pill"
+    ).apply {
+        id = "browser-omnibox-pill"
         addClass("browser-omnibox-pill")
     }
     val browserMenuButton: StyledButton = StyledButton("⋮", type = null, size = BootstrapSize.SM).apply {
@@ -191,20 +233,24 @@ class GenericUIBrowserFragment(
         addClass("browser-icon-btn")
         tooltipText = "Customize and control GenericUIBrowser"
     }
+    val overflowButton: StyledButton
+        get() = browserMenuButton
     val browserOverflowMenu: ContextMenu = ContextMenu().apply {
         id = "browser-overflow-menu"
     }
 
     // --- Mobile Browser Navigation & Pill Omnibox Toolbar ---
     val mobileToolbarRow: HStack = HStack(gapPx = 6).apply {
-        alignItems = AlignItems.CENTER
-        justifyContent = JustifyContent.BETWEEN
-        flexWrap = FlexWrap.NOWRAP
+        bootstrap.apply {
+            alignItems = AlignItems.CENTER
+            justifyContent = JustifyContent.BETWEEN
+            flexWrap = FlexWrap.NOWRAP
+        }
         addClass("browser-mobile-toolbar")
-        getStyle().apply {
-            setWidth(CssLength.PERCENT_100)
-            setFlexGrow(1f)
-            setPadding(CssEdgeLengths.px(4, 6, 4, 6))
+        style.apply {
+            width = CssLength.PERCENT_100
+            flexGrow = 1f
+            padding = CssEdgeLengths.px(4, 6, 4, 6)
         }
     }
     val mobileHomeButton: StyledButton = StyledButton("⌂", type = null, size = BootstrapSize.SM).apply {
@@ -212,18 +258,48 @@ class GenericUIBrowserFragment(
         addClass("browser-icon-btn")
         tooltipText = "Home"
     }
-    val mobileSecurityLockBadge: StyledButton = StyledButton("ⓘ", type = null, size = BootstrapSize.SM).apply {
-        id = "browser-mobile-security-badge"
-        addClass("browser-security-badge")
+    val mobileSiteInfoButton: StyledButton = StyledButton("ⓘ", type = null, size = BootstrapSize.SM).apply {
+        id = "browser-mobile-site-info-btn"
+        addClass("browser-site-info-btn", "browser-security-badge")
         tooltipText = "New Tab"
     }
-    val mobileOmniboxField: StyledTextField = StyledTextField(
-        value = "",
-        placeholder = "Search or enter web address",
-        multilineMode = false
+    val mobileSecurityLockBadge: StyledButton
+        get() = mobileSiteInfoButton
+
+    val mobileOmniboxField: WysiwygField = WysiwygField(
+        initialText = "",
+        mode = WysiwygEditMode.PROGRAMMATIC_STYLED,
+        focusStyleMode = WysiwygFocusStyleMode.PLAIN_ON_FOCUS,
+        decorator = urlSyntaxStyler,
+        placeholder = "Search or enter web address"
     ).apply {
         id = "browser-mobile-omnibox"
-        addClass("browser-omnibox-pill")
+        addClass("browser-omnibox-field")
+        selectAllOnFocus = true
+    }
+    val mobileBookmarkStarButton: StyledButton = StyledButton("☆", type = null, size = BootstrapSize.SM).apply {
+        id = "browser-mobile-bookmark-btn"
+        addClass("browser-bookmark-btn")
+        tooltipText = "Bookmark this tab"
+        isEnabled = false
+    }
+    val mobileOmniboxPillRow: HStack = HStack(gapPx = 4).apply {
+        bootstrap.apply {
+            alignItems = AlignItems.CENTER
+            flexWrap = FlexWrap.NOWRAP
+        }
+        addClass("browser-omnibox-pill-row")
+        style.apply {
+            width = CssLength.PERCENT_100
+            height = CssLength.PERCENT_100
+        }
+    }
+    val mobileOmniboxPill: StyledContainer = StyledContainer(
+        classPrefix = "browser-omnibox-pill",
+        tagName = "genericui:omnibox-pill"
+    ).apply {
+        id = "browser-mobile-omnibox-pill"
+        addClass("browser-omnibox-pill", "browser-mobile-omnibox-pill")
     }
     val mobileTabCounterBadgeButton: StyledButton = StyledButton(
         text = "0",
@@ -232,7 +308,7 @@ class GenericUIBrowserFragment(
     ).apply {
         id = "browser-mobile-tab-count"
         addClass("genericui-tabbed-mobile-pill", "browser-pill-action-btn")
-        minWidthPx = 36
+        style.minWidth = CssLength.px(36)
     }
     val mobileMenuButton: StyledButton = StyledButton("⋮", type = null, size = BootstrapSize.SM).apply {
         id = "browser-mobile-menu"
@@ -242,13 +318,15 @@ class GenericUIBrowserFragment(
 
     // --- Bookmarks Bar ---
     val bookmarksBarRow: HStack = HStack(gapPx = 8).apply {
-        alignItems = AlignItems.CENTER
-        flexWrap = FlexWrap.WRAP
+        bootstrap.apply {
+            alignItems = AlignItems.CENTER
+            flexWrap = FlexWrap.WRAP
+        }
         addClass("browser-bookmarks-bar")
-        getStyle().apply {
-            setWidth(CssLength.PERCENT_100)
-            setPadding(CssEdgeLengths.px(5, 14, 5, 14))
-            setMargin(CssEdgeLengths.ZERO)
+        style.apply {
+            width = CssLength.PERCENT_100
+            padding = CssEdgeLengths.px(5, 14, 5, 14)
+            margin = CssEdgeLengths.ZERO
         }
     }
 
@@ -257,10 +335,10 @@ class GenericUIBrowserFragment(
         id = "browser-settings-panel"
         addClass("browser-settings-panel")
         isVisible = false
-        getStyle().apply {
-            setMargin(CssEdgeLengths.px(8, 14, 6, 14))
-            setPadding(CssEdgeLengths.px(16, 20, 16, 20))
-            setBorderRadius(CssCornerRadii.px(14))
+        style.update {
+            margin = CssEdgeLengths.px(8, 14, 6, 14)
+            padding = CssEdgeLengths.px(16, 20, 16, 20)
+            borderRadius = CssCornerRadii.px(14)
         }
     }
     val settingsHomeUrlField: StyledTextField = StyledTextField(
@@ -352,8 +430,10 @@ class GenericUIBrowserFragment(
 
     // --- Mobile Bottom System Navigation Bar (`|||`, `○`, `<`) ---
     val mobileBottomNavBar: HStack = HStack(gap = SpacingScale.S4).apply {
-        alignItems = AlignItems.CENTER
-        justifyContent = JustifyContent.AROUND
+        bootstrap.apply {
+            alignItems = AlignItems.CENTER
+            justifyContent = JustifyContent.AROUND
+        }
         addClass("browser-mobile-bottom-nav")
         isVisible = false
     }
@@ -428,18 +508,20 @@ class GenericUIBrowserFragment(
     }
 
     private fun buildSettingsRow(label: Label, control: com.nexustools.genericui.core.AbstractComponent): HStack {
-        label.getStyle().apply {
-            setMinWidthPx(116)
-            setFontWeight(FontWeight.SEMIBOLD)
-            setFontSizePx(13f)
+        label.style.apply {
+            minWidth = CssLength.px(116)
+            fontWeight = FontWeight.SEMIBOLD
+            fontSize = CssLength.px(13)
         }
         return HStack(gapPx = 12).apply {
-            alignItems = AlignItems.CENTER
-            flexWrap = FlexWrap.WRAP
+            bootstrap.apply {
+                alignItems = AlignItems.CENTER
+                flexWrap = FlexWrap.WRAP
+            }
             addClass("browser-settings-row")
-            getStyle().apply {
-                setWidth(CssLength.PERCENT_100)
-                setPadding(CssEdgeLengths.px(2, 0, 2, 0))
+            style.apply {
+                width = CssLength.PERCENT_100
+                padding = CssEdgeLengths.px(2, 0, 2, 0)
             }
             addChild(label)
             addChild(control)
@@ -452,8 +534,12 @@ class GenericUIBrowserFragment(
         navLeadingGroup.addChild(reloadButton)
         navLeadingGroup.addChild(homeButton)
 
-        omniboxGroup.addChild(securityLockBadge)
-        omniboxGroup.addChild(omniboxField)
+        omniboxPillRow.addChild(siteInfoButton)
+        omniboxPillRow.addChild(omniboxField, weight = 1f)
+        omniboxPillRow.addChild(bookmarkStarButton)
+        omniboxPill.addChild(omniboxPillRow)
+
+        omniboxGroup.addChild(omniboxPill)
 
         navTrailingGroup.addChild(browserMenuButton)
 
@@ -461,9 +547,13 @@ class GenericUIBrowserFragment(
         desktopToolbarRow.addChild(omniboxGroup)
         desktopToolbarRow.addChild(navTrailingGroup)
 
+        mobileOmniboxPillRow.addChild(mobileSiteInfoButton)
+        mobileOmniboxPillRow.addChild(mobileOmniboxField, weight = 1f)
+        mobileOmniboxPillRow.addChild(mobileBookmarkStarButton)
+        mobileOmniboxPill.addChild(mobileOmniboxPillRow)
+
         mobileToolbarRow.addChild(mobileHomeButton)
-        mobileToolbarRow.addChild(mobileSecurityLockBadge)
-        mobileToolbarRow.addChild(mobileOmniboxField)
+        mobileToolbarRow.addChild(mobileOmniboxPill, weight = 1f)
         mobileToolbarRow.addChild(mobileTabCounterBadgeButton)
         mobileToolbarRow.addChild(mobileMenuButton)
 
@@ -478,9 +568,9 @@ class GenericUIBrowserFragment(
 
         val settingsStack = VStack(gapPx = 12).apply {
             addClass("browser-settings-form")
-            getStyle().apply {
-                setWidth(CssLength.PERCENT_100)
-                setPadding(CssEdgeLengths.px(8, 0, 4, 0))
+            style.apply {
+                width = CssLength.PERCENT_100
+                padding = CssEdgeLengths.px(8, 0, 4, 0)
             }
         }
         settingsStack.addChild(buildSettingsRow(settingsHomeUrlLabel, settingsHomeUrlField))
@@ -489,12 +579,14 @@ class GenericUIBrowserFragment(
         settingsStack.addChild(buildSettingsRow(settingsThemeLabel, settingsThemeSelect))
 
         val actionsRow = HStack(gapPx = 8).apply {
-            alignItems = AlignItems.CENTER
-            flexWrap = FlexWrap.WRAP
+            bootstrap.apply {
+                alignItems = AlignItems.CENTER
+                flexWrap = FlexWrap.WRAP
+            }
             addClass("browser-settings-actions")
-            getStyle().apply {
-                setWidth(CssLength.PERCENT_100)
-                setPadding(CssEdgeLengths.px(4, 0, 0, 0))
+            style.apply {
+                width = CssLength.PERCENT_100
+                padding = CssEdgeLengths.px(4, 0, 0, 0)
             }
         }
         actionsRow.addChild(settingsSaveButton)
@@ -576,17 +668,43 @@ class GenericUIBrowserFragment(
         homeButton.setOnClick {
             navigateHomeInActiveTab()
         }
-        securityLockBadge.setOnClick {
-            omniboxField.isFocused = true
+        siteInfoButton.setOnClick {
+            openSiteInfoPopover(siteInfoButton)
+        }
+        omniboxField.onFocusChanged = { focused ->
+            syncOmniboxPillFocusState(omniboxPill, focused)
         }
         omniboxField.onSubmit = { submitted ->
             navigateActiveTabTo(submitted)
         }
-        mobileSecurityLockBadge.setOnClick {
-            mobileOmniboxField.isFocused = true
+        bookmarkStarButton.setOnClick {
+            toggleBookmarkForActiveTab()
+        }
+        mobileSiteInfoButton.setOnClick {
+            openSiteInfoPopover(mobileSiteInfoButton)
+        }
+        mobileOmniboxField.onFocusChanged = { focused ->
+            syncOmniboxPillFocusState(mobileOmniboxPill, focused)
         }
         mobileOmniboxField.onSubmit = { submitted ->
             navigateActiveTabTo(submitted)
+        }
+        mobileBookmarkStarButton.setOnClick {
+            toggleBookmarkForActiveTab()
+        }
+
+        siteInfoPopover.onPermissionToggled = { originKey, permKey, allowed ->
+            val perms = sitePermissionsByOrigin.getOrPut(originKey) { LinkedHashMap() }
+            perms[permKey] = allowed
+        }
+        siteInfoPopover.onClearSiteData = { originKey ->
+            clearSiteDataForActiveTab(originKey)
+        }
+        siteInfoPopover.onReloadPage = {
+            reloadActiveTab()
+        }
+        siteInfoPopover.onToggleDevTools = {
+            toggleDevToolsInActiveTab()
         }
 
         browserMenuButton.setOnClick {
@@ -636,6 +754,97 @@ class GenericUIBrowserFragment(
         androidBackTriangleButton.setOnClick {
             onBackPressed()
         }
+
+        setOnKeyDown { ev ->
+            handleKeyShortcut(ev.key, ev.ctrlKey, ev.shiftKey)
+        }
+    }
+
+    fun toggleDevToolsInActiveTab() {
+        activeTabPageFragment?.toggleDevTools()
+        if (siteInfoPopover.isOpen) {
+            siteInfoPopover.updateState(currentSiteInfoState(), explicitThemeOverride)
+        }
+    }
+
+    fun inspectElementInActiveTab() {
+        activeTabPageFragment?.startElementInspect()
+        if (siteInfoPopover.isOpen) {
+            siteInfoPopover.updateState(currentSiteInfoState(), explicitThemeOverride)
+        }
+    }
+
+    /**
+     * Builds the current [BrowserSiteInfoState] snapshot for the active tab (or empty New Tab state).
+     */
+    fun currentSiteInfoState(): BrowserSiteInfoState {
+        val page = activeTabPageFragment
+        val rawUrl = page?.currentUrl ?: ""
+        val probeState = BrowserSiteInfoState.fromUrl(
+            url = rawUrl,
+            devToolsOpen = page?.devToolsHost?.isOpen == true,
+            hasActivePage = page != null
+        )
+        val overrides = sitePermissionsByOrigin[probeState.originKey].orEmpty()
+        return BrowserSiteInfoState.fromUrl(
+            url = rawUrl,
+            devToolsOpen = page?.devToolsHost?.isOpen == true,
+            hasActivePage = page != null,
+            permissionOverrides = overrides
+        )
+    }
+
+    /**
+     * Opens [siteInfoPopover] anchored to [anchor] (defaults to [siteInfoButton]) populated with [currentSiteInfoState].
+     */
+    fun openSiteInfoPopover(anchor: AbstractComponent = siteInfoButton) {
+        siteInfoPopover.toggleFor(
+            anchor = anchor,
+            state = currentSiteInfoState(),
+            themeOverride = explicitThemeOverride
+        )
+    }
+
+    private fun clearSiteDataForActiveTab(originKey: String) {
+        sitePermissionsByOrigin.remove(originKey)
+        activeTabPageFragment?.webView?.evaluateJavascript(
+            "try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}"
+        )
+        if (siteInfoPopover.isOpen) {
+            siteInfoPopover.updateState(currentSiteInfoState(), explicitThemeOverride)
+        }
+    }
+
+    private fun syncOmniboxPillFocusState(pill: StyledContainer, focused: Boolean) {
+        if (focused) {
+            pill.addClass("browser-omnibox-focused")
+        } else {
+            pill.removeClass("browser-omnibox-focused")
+        }
+        val palette = BrowserChromiumTheme.resolvePalette(explicitThemeOverride)
+        val minW = if (pill === mobileOmniboxPill) 120 else 220
+        BrowserChromiumTheme.styleOmniboxPill(
+            pill = pill,
+            palette = palette,
+            focused = focused,
+            minWidthPx = minW,
+            heightPx = 34,
+            horizontalPaddingPx = 6,
+            flexGrow = 1f
+        )
+    }
+
+    fun handleKeyShortcut(key: String, ctrlKey: Boolean, shiftKey: Boolean): Boolean {
+        val k = key.trim()
+        if (k.equals("F12", ignoreCase = true) || (ctrlKey && shiftKey && k.equals("I", ignoreCase = true))) {
+            toggleDevToolsInActiveTab()
+            return true
+        }
+        if (ctrlKey && shiftKey && k.equals("C", ignoreCase = true)) {
+            inspectElementInActiveTab()
+            return true
+        }
+        return false
     }
 
     private fun createNewTabSpec(url: String, title: String? = null): TabItemSpec {
@@ -922,6 +1131,25 @@ class GenericUIBrowserFragment(
 
         browserOverflowMenu.addSeparator()
         browserOverflowMenu.addItem(
+            MenuItem(
+                label = "Developer Tools",
+                shortcutText = "Ctrl+Shift+I",
+                disabled = (activePage == null)
+            ) {
+                toggleDevToolsInActiveTab()
+            }
+        )
+        browserOverflowMenu.addItem(
+            MenuItem(
+                label = "Inspect Element",
+                shortcutText = "Ctrl+Shift+C",
+                disabled = (activePage == null)
+            ) {
+                inspectElementInActiveTab()
+            }
+        )
+        browserOverflowMenu.addSeparator()
+        browserOverflowMenu.addItem(
             CheckMenuItem(
                 label = "Settings",
                 checked = settingsPanel.isVisible
@@ -1186,9 +1414,9 @@ class GenericUIBrowserFragment(
             bookmarksBarRow.addChild(
                 Label("No bookmarks saved").apply {
                     addClass("browser-bookmarks-empty")
-                    getStyle().apply {
-                        setColor(palette.textSecondary)
-                        setFontSizePx(12f)
+                    style.apply {
+                        color = palette.textSecondary
+                        fontSize = CssLength.px(12)
                     }
                 }
             )
@@ -1229,22 +1457,22 @@ class GenericUIBrowserFragment(
                     ) {
                         inner.type = if (isActive) BootstrapType.PRIMARY else BootstrapType.DARK
                         selectW = (inner.text.length * 6 + 22).coerceIn(104, 232)
-                        inner.widthPx = selectW
+                        inner.style.width = CssLength.px(selectW)
                     } else if (inner is com.nexustools.genericui.component.action.Button &&
                         inner.hasClass("genericui-tabbed-close-btn")
                     ) {
                         inner.type = if (isActive) BootstrapType.PRIMARY else BootstrapType.DARK
                         inner.outline = false
                         closeW = 26
-                        inner.widthPx = closeW
+                        inner.style.width = CssLength.px(closeW)
                     }
                 }
-                child.widthPx = selectW + (if (closeW > 0) closeW + 6 else 0)
+                child.style.width = CssLength.px(selectW + (if (closeW > 0) closeW + 6 else 0))
             } else if (child is com.nexustools.genericui.component.action.Button &&
                 child.hasClass("genericui-tabbed-new-tab-btn")
             ) {
                 child.type = BootstrapType.SECONDARY
-                child.widthPx = 34
+                child.style.width = CssLength.px(34)
             }
         }
     }
@@ -1259,23 +1487,33 @@ class GenericUIBrowserFragment(
             addClass("browser-theme-light")
         }
 
-        BrowserChromiumTheme.stylePillTextField(
-            field = omniboxField,
+        BrowserChromiumTheme.styleOmniboxPill(
+            pill = omniboxPill,
             palette = palette,
+            focused = omniboxField.isFocused,
             minWidthPx = 220,
             heightPx = 34,
-            fontSizePx = 13.5f,
-            horizontalPaddingPx = 16,
+            horizontalPaddingPx = 6,
             flexGrow = 1f
         )
-        BrowserChromiumTheme.stylePillTextField(
-            field = mobileOmniboxField,
+        BrowserChromiumTheme.styleOmniboxField(
+            field = omniboxField,
             palette = palette,
+            fontSizePx = 13.5f
+        )
+        BrowserChromiumTheme.styleOmniboxPill(
+            pill = mobileOmniboxPill,
+            palette = palette,
+            focused = mobileOmniboxField.isFocused,
             minWidthPx = 120,
             heightPx = 34,
-            fontSizePx = 13.5f,
-            horizontalPaddingPx = 14,
+            horizontalPaddingPx = 6,
             flexGrow = 1f
+        )
+        BrowserChromiumTheme.styleOmniboxField(
+            field = mobileOmniboxField,
+            palette = palette,
+            fontSizePx = 13.5f
         )
 
         val circleButtons = listOf(
@@ -1294,20 +1532,34 @@ class GenericUIBrowserFragment(
             BrowserChromiumTheme.styleCircleIconButton(btn, palette, sizePx = 30, fontSizePx = 14f)
         }
 
-        val page = activeTabPageFragment
-        val rawUrl = page?.currentUrl ?: ""
-        val isHttps = page != null &&
-            BrowserTabPageFragment.resolveSchemeBadgeForUrl(rawUrl) == "HTTPS"
+        val siteInfo = currentSiteInfoState()
+        val rawUrl = siteInfo.url
+        val isBookmarked = siteInfo.isNavigatedPage && _bookmarks.any { it.url == rawUrl }
         BrowserChromiumTheme.styleSecurityBadgePill(
-            button = securityLockBadge,
+            button = siteInfoButton,
             palette = palette,
-            isSecure = isHttps
+            isSecure = siteInfo.isSecure
         )
         BrowserChromiumTheme.styleSecurityBadgePill(
-            button = mobileSecurityLockBadge,
+            button = mobileSiteInfoButton,
             palette = palette,
-            isSecure = isHttps
+            isSecure = siteInfo.isSecure
         )
+        BrowserChromiumTheme.styleBookmarkStarButton(
+            button = bookmarkStarButton,
+            palette = palette,
+            isBookmarked = isBookmarked
+        )
+        BrowserChromiumTheme.styleBookmarkStarButton(
+            button = mobileBookmarkStarButton,
+            palette = palette,
+            isBookmarked = isBookmarked
+        )
+        if (siteInfoPopover.isOpen) {
+            siteInfoPopover.updateState(siteInfo, explicitThemeOverride)
+        } else {
+            siteInfoPopover.applyThemeVisuals(explicitThemeOverride)
+        }
 
         BrowserChromiumTheme.styleTonalPillButton(
             button = mobileTabCounterBadgeButton,
@@ -1359,11 +1611,11 @@ class GenericUIBrowserFragment(
             fontSizePx = 12.5f
         )
 
-        bookmarksBarRow.getStyle().apply {
-            setBackgroundColor(palette.toolbarSurface)
-            setBorderWidth(CssEdgeLengths.px(0, 0, 1, 0))
-            setBorderStyle(CssBorderStyle.SOLID)
-            setBorderBottomColor(palette.toolbarBorder)
+        bookmarksBarRow.style.apply {
+            backgroundColor = palette.toolbarSurface
+            borderWidth = CssEdgeLengths.px(0, 0, 1, 0)
+            borderStyle = CssBorderStyle.SOLID
+            borderBottomColor = palette.toolbarBorder
         }
         rebuildBookmarksBar()
 
@@ -1438,44 +1690,52 @@ class GenericUIBrowserFragment(
         val omniboxText = if (isNewTab) "" else rawUrl
 
         omniboxField.value = omniboxText
-        mobileOmniboxField.value = if (isNewTab) {
-            ""
-        } else {
-            BrowserTabPageFragment.resolveSubtitleForUrl(rawUrl).ifBlank { rawUrl }
-        }
+        mobileOmniboxField.value = omniboxText
 
-        val schemeBadgeCode = if (page == null) {
-            "New Tab"
-        } else {
-            BrowserTabPageFragment.resolveSchemeBadgeForUrl(rawUrl)
+        val siteInfo = currentSiteInfoState()
+        siteInfoButton.text = siteInfo.badgeGlyph
+        siteInfoButton.tooltipText = siteInfo.tooltipText
+        mobileSiteInfoButton.text = siteInfo.badgeGlyph
+        mobileSiteInfoButton.tooltipText = siteInfo.tooltipText
+
+        val isBookmarked = !isNewTab && _bookmarks.any { it.url == rawUrl }
+        val starGlyph = if (isBookmarked) "★" else "☆"
+        val starTooltip = if (isBookmarked) "Remove bookmark for this page" else "Bookmark this tab"
+        for (starBtn in listOf(bookmarkStarButton, mobileBookmarkStarButton)) {
+            starBtn.text = starGlyph
+            starBtn.tooltipText = starTooltip
+            starBtn.isEnabled = !isNewTab
+            if (isBookmarked) {
+                starBtn.addClass("is-bookmarked")
+            } else {
+                starBtn.removeClass("is-bookmarked")
+            }
         }
-        val isHttps = schemeBadgeCode == "HTTPS"
-        val securityGlyph = if (isHttps) "🔒" else "ⓘ"
-        val securityTooltip = when (schemeBadgeCode) {
-            "HTTPS" -> "Connection is secure (HTTPS)"
-            "HTTP" -> "Connection is not secure (HTTP)"
-            "FILE" -> "Viewing local file (FILE)"
-            "ABOUT" -> "Browser internal page (ABOUT)"
-            "DATA" -> "Data document (DATA)"
-            "New Tab" -> "New Tab"
-            else -> "Web page ($schemeBadgeCode)"
-        }
-        securityLockBadge.text = securityGlyph
-        securityLockBadge.tooltipText = securityTooltip
-        mobileSecurityLockBadge.text = securityGlyph
-        mobileSecurityLockBadge.tooltipText = securityTooltip
 
         val palette = BrowserChromiumTheme.resolvePalette(explicitThemeOverride)
         BrowserChromiumTheme.styleSecurityBadgePill(
-            button = securityLockBadge,
+            button = siteInfoButton,
             palette = palette,
-            isSecure = isHttps
+            isSecure = siteInfo.isSecure
         )
         BrowserChromiumTheme.styleSecurityBadgePill(
-            button = mobileSecurityLockBadge,
+            button = mobileSiteInfoButton,
             palette = palette,
-            isSecure = isHttps
+            isSecure = siteInfo.isSecure
         )
+        BrowserChromiumTheme.styleBookmarkStarButton(
+            button = bookmarkStarButton,
+            palette = palette,
+            isBookmarked = isBookmarked
+        )
+        BrowserChromiumTheme.styleBookmarkStarButton(
+            button = mobileBookmarkStarButton,
+            palette = palette,
+            isBookmarked = isBookmarked
+        )
+        if (siteInfoPopover.isOpen) {
+            siteInfoPopover.updateState(siteInfo, explicitThemeOverride)
+        }
 
         navBackButton.isEnabled = page?.canGoBack == true
         navForwardButton.isEnabled = page?.canGoForward == true

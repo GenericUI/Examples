@@ -31,6 +31,8 @@ import com.nexustools.genericui.enums.bootstrap.ShadowElevation
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
 import com.nexustools.genericui.enums.ui.ThemeMode
 import com.nexustools.genericui.style.color.RgbaColor
+import com.nexustools.genericui.style.css.CssCornerRadii
+import com.nexustools.genericui.style.css.CssLength
 import kotlin.math.abs
 
 /**
@@ -39,7 +41,7 @@ import kotlin.math.abs
  * Demonstrates:
  * - Reactive counter controls (`Increment`, `Decrement`, `Reset`) with a configurable step multiplier (`1`, `5`, `10`).
  * - Runtime theme mode switching (`AUTO`, `LIGHT`, `DARK`) and accent `themeColor` presets (`#2563EB`, `#10B981`, `#8B5CF6`).
- * - Typed `getBootstrap()` (`ComponentBootstrap`) and `getStyle()` (`ComponentStyle`) configuration with strict custom CSS class isolation.
+ * - Typed `bootstrap` (`ComponentBootstrapStyle`) and `style` (`ComponentStyle`) configuration with strict custom CSS class isolation.
  * - Automatic or manual persistence of [CounterSettings] via [PreferenceStore].
  */
 @MainAppFragment
@@ -60,16 +62,16 @@ class CounterFragment(
         pill = true
     ).apply {
         id = "counter-value-badge"
-        widthPx = 68
+        style.width = CssLength.px(68)
         addClass("counter-badge")
-        getBootstrap().apply {
+        bootstrap.apply {
             fontWeight = FontWeight.BOLD
             paddingX = SpacingScale.FOUR
             paddingY = SpacingScale.TWO
         }
-        getStyle().apply {
-            fontSizePx = 28f
-            borderRadiusPx = 999f
+        style.apply {
+            fontSize = CssLength.px(28)
+            borderRadius = CssCornerRadii.px(999)
         }
     }
 
@@ -77,7 +79,7 @@ class CounterFragment(
         progress = (abs(settings.count) % 100) / 100f
     ).apply {
         id = "progress-counter-magnitude"
-        widthPx = 220
+        style.width = CssLength.px(220)
         label = "Count: ${settings.count}"
     }
 
@@ -87,7 +89,7 @@ class CounterFragment(
         size = BootstrapSize.MD
     ).apply {
         id = "btn-increment"
-        getBootstrap().apply {
+        bootstrap.apply {
             type = BootstrapType.PRIMARY
             size = BootstrapSize.MD
             fontWeight = FontWeight.SEMIBOLD
@@ -100,7 +102,7 @@ class CounterFragment(
         size = BootstrapSize.MD
     ).apply {
         id = "btn-decrement"
-        getBootstrap().apply {
+        bootstrap.apply {
             type = BootstrapType.SECONDARY
             size = BootstrapSize.MD
         }
@@ -112,7 +114,7 @@ class CounterFragment(
         size = BootstrapSize.MD
     ).apply {
         id = "btn-reset"
-        getBootstrap().apply {
+        bootstrap.apply {
             type = BootstrapType.DANGER
             size = BootstrapSize.MD
         }
@@ -316,7 +318,7 @@ class CounterFragment(
         addClass("counter-root")
 
         val headerRow = HStack(gap = SpacingScale.TWO).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         headerRow.addChild(Heading("Counter & Theme Switcher", level = 3))
         headerRow.addChild(activeThemeBadge)
@@ -332,16 +334,16 @@ class CounterFragment(
         val leftCol = Column(span = 12, md = 6, lg = 6)
 
         val counterCard = Card("Reactive Counter & Step Multiplier").apply {
-            heightPx = 210
+            style.height = CssLength.px(210)
             addClass("counter-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.SMALL
                 padding = SpacingScale.THREE
             }
         }
         val badgeRow = HStack(gap = SpacingScale.TWO).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         badgeRow.addChild(Text("Current Count:"))
         badgeRow.addChild(counterValueBadge)
@@ -349,7 +351,7 @@ class CounterFragment(
         counterCard.addChild(badgeRow)
 
         val actionButtonsRow = HStack(gap = SpacingScale.TWO).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         actionButtonsRow.addChild(decrementButton)
         actionButtonsRow.addChild(incrementButton)
@@ -357,7 +359,7 @@ class CounterFragment(
         counterCard.addChild(actionButtonsRow)
 
         val stepRow = HStack(gap = SpacingScale.TWO).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         stepRow.addChild(Text("Step Size:"))
         stepRow.addChild(stepSelect)
@@ -370,7 +372,7 @@ class CounterFragment(
 
         val shortcutsCard = Card("Menu Bar Commands & Keyboard Shortcuts").apply {
             addClass("counter-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.SMALL
                 padding = SpacingScale.THREE
@@ -383,9 +385,9 @@ class CounterFragment(
         val rightCol = Column(span = 12, md = 6, lg = 6)
 
         val themeCard = Card("Theme Mode, Accent Color & Persistence").apply {
-            heightPx = 210
+            style.height = CssLength.px(210)
             addClass("theme-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.SMALL
                 padding = SpacingScale.THREE
@@ -393,7 +395,7 @@ class CounterFragment(
         }
 
         val modeRow = HStack(gap = SpacingScale.TWO).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         modeRow.addChild(Text("Theme Mode:"))
         modeRow.addChild(themeModeSelect)
@@ -401,7 +403,7 @@ class CounterFragment(
         themeCard.addChild(modeRow)
 
         val colorPresetRow = HStack(gap = SpacingScale.TWO).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         colorPresetRow.addChild(Text("Accent Color:"))
         colorPresetRow.addChild(bluePresetButton)
@@ -410,7 +412,7 @@ class CounterFragment(
         themeCard.addChild(colorPresetRow)
 
         val persistenceRow = HStack(gap = SpacingScale.TWO).apply {
-            flexWrap = FlexWrap.WRAP
+            bootstrap.flexWrap = FlexWrap.WRAP
         }
         persistenceRow.addChild(autoSaveSwitch)
         persistenceRow.addChild(saveNowButton)
@@ -420,7 +422,7 @@ class CounterFragment(
 
         val storeInspectorCard = Card("PreferenceStore Live State Inspector").apply {
             addClass("theme-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.SMALL
                 padding = SpacingScale.THREE
@@ -586,7 +588,7 @@ class CounterFragment(
 
     private fun refreshUiFromSettings() {
         counterValueBadge.text = settings.count.toString()
-        counterValueBadge.getBootstrap().type = when {
+        counterValueBadge.bootstrap.type = when {
             settings.count > 0 -> BootstrapType.PRIMARY
             settings.count < 0 -> BootstrapType.WARNING
             else -> BootstrapType.SECONDARY
@@ -602,8 +604,8 @@ class CounterFragment(
         quickStep10Button.type = if (settings.stepSize == 10) BootstrapType.PRIMARY else BootstrapType.INFO
 
         val accentRgba = RgbaColor.fromHex(settings.themeColorHex)
-        autoSaveSwitch.getStyle().accentColor = accentRgba
-        incrementButton.getStyle().accentColor = accentRgba
+        autoSaveSwitch.style.accentColor = accentRgba
+        incrementButton.style.accentColor = accentRgba
         stepSelect.selectedValue = settings.stepSize.toString()
         themeModeSelect.selectedValue = settings.themeModeName
         autoSaveSwitch.isChecked = settings.autoSave
@@ -614,7 +616,7 @@ class CounterFragment(
     private fun refreshStatusBadges() {
         activeThemeBadge.text = "${settings.themeModeName} (${settings.themeColorHex})"
         persistenceStatusBadge.text = if (settings.autoSave) "Auto-Save: ON" else "Auto-Save: OFF"
-        persistenceStatusBadge.getBootstrap().type = if (settings.autoSave) BootstrapType.SUCCESS else BootstrapType.WARNING
+        persistenceStatusBadge.bootstrap.type = if (settings.autoSave) BootstrapType.SUCCESS else BootstrapType.WARNING
         stepMultiplierBadge.text = "Step: +/-${settings.stepSize}"
         summaryAlert.messageText.text =
             "Active Count: ${settings.count} | Step Multiplier: +/-${settings.stepSize} | Theme: ${settings.themeModeName} (${settings.themeColorHex}) | Persistence: ${if (settings.autoSave) "Auto-Save ON" else "Manual Save"}"

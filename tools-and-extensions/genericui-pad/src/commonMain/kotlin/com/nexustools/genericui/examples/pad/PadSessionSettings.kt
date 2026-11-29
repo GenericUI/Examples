@@ -1,19 +1,16 @@
 package com.nexustools.genericui.examples.pad
 
-import com.nexustools.genericui.component.system.PreferenceElement
-import com.nexustools.genericui.component.system.PreferenceObjectCodec
-import com.nexustools.genericui.component.system.PreferenceSerializable
 import com.nexustools.genericui.component.system.PreferenceStore
-import com.nexustools.genericui.io.Readable
-import com.nexustools.genericui.io.Writable
-import com.nexustools.genericui.util.BinaryJson
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.coroutines.startCoroutine
+import com.nexustools.knode.codecs.BinaryJson
+import com.nexustools.knode.codecs.BinaryObjectCodec
+import com.nexustools.knode.codecs.BinarySerializableObject
+import com.nexustools.knode.codecs.BinaryValue
+import com.nexustools.knode.codecs.ReadableByteBuffer
+import com.nexustools.knode.codecs.WritableByteBuffer
 
 /**
  * Persisted session settings for `GenericUIPad`, stored via [PreferenceStore] (`"pad.settings"`)
- * and exportable/importable over [Writable] / [Readable] streams using [BinaryJson].
+ * and exportable/importable over [WritableByteBuffer] / [ReadableByteBuffer] buffers using [BinaryJson].
  */
 data class PadSessionSettings(
     val wordWrap: Boolean = true,
@@ -23,9 +20,9 @@ data class PadSessionSettings(
     val defaultEncoding: String = "UTF-8",
     val activeTabId: String = "tab-chargen",
     val openTabCount: Int = 6
-) : PreferenceSerializable {
+) : BinarySerializableObject {
 
-    override fun toPreferenceMap(): Map<String, Any?> = linkedMapOf(
+    override fun toBinaryMap(): Map<String, Any?> = linkedMapOf(
         "wordWrap" to wordWrap,
         "spellCheckEnabled" to spellCheckEnabled,
         "showStatusBar" to showStatusBar,
@@ -43,12 +40,12 @@ data class PadSessionSettings(
         }
 
         fun registerFactory() {
-            PreferenceObjectCodec.registerObjectFactory(PadSessionSettings::class) { fields ->
+            BinaryObjectCodec.registerObjectFactory(PadSessionSettings::class) { fields ->
                 fromElementMap(fields)
             }
         }
 
-        fun fromElementMap(fields: Map<String, PreferenceElement>): PadSessionSettings {
+        fun fromElementMap(fields: Map<String, BinaryValue>): PadSessionSettings {
             return PadSessionSettings(
                 wordWrap = fields["wordWrap"]?.asBoolean(true) ?: true,
                 spellCheckEnabled = fields["spellCheckEnabled"]?.asBoolean(true) ?: true,
@@ -74,25 +71,19 @@ data class PadSessionSettings(
             return store.get(SETTINGS_KEY, defaultSettings) ?: defaultSettings
         }
 
-        fun exportToWritable(settings: PadSessionSettings, writable: Writable) {
+        fun exportToWritable(settings: PadSessionSettings, writable: WritableByteBuffer) {
             registerFactory()
             BinaryJson.encode(settings, writable)
         }
 
         fun importFromReadable(
-            readable: Readable,
+            readable: ReadableByteBuffer,
             defaultSettings: PadSessionSettings = PadSessionSettings()
         ): PadSessionSettings {
             registerFactory()
-            var result: Result<PadSessionSettings>? = null
-            val block: suspend () -> PadSessionSettings = {
-                BinaryJson.decodeAs(readable, PadSessionSettings::class, defaultSettings)
-                    ?: defaultSettings
-            }
-            block.startCoroutine(Continuation(EmptyCoroutineContext) { outcome ->
-                result = outcome
-            })
-            return result?.getOrNull() ?: defaultSettings
+            val bytes = readable.readAllBytes()
+            return BinaryJson.decodeAs(bytes, PadSessionSettings::class, defaultSettings)
+                ?: defaultSettings
         }
     }
 }

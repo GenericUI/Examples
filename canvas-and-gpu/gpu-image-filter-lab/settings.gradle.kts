@@ -1,4 +1,6 @@
 pluginManagement {
+    includeBuild("../../../lib/knode/jest/gradle-plugin")
+    includeBuild("../../../lib/knode")
     includeBuild("../../..")
     repositories {
         google()
@@ -20,4 +22,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "gpu-image-filter-lab"
 
+includeBuild("../../../lib/knode")
 includeBuild("../../..")
