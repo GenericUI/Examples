@@ -1,17 +1,17 @@
 # Counter & Theme Switcher (`examples/basics/counter-and-theme-switcher`)
 
-A beginner-friendly **GenericUI** multiplatform example demonstrating reactive UI controls, `ComponentBootstrap` (`getBootstrap()`) contextual styling, `ComponentStyle` (`getStyle()`) inline CSS properties, runtime theme mode (`AUTO`, `LIGHT`, `DARK`) and accent `themeColor` switching, and cross-platform object persistence via `PreferenceStore` across all 9 `GenericUI` backends (desktop, mobile including iPadOS, and web).
+A beginner-friendly **GenericUI** multiplatform example demonstrating reactive UI controls, `ComponentBootstrap` (`bootstrap`) contextual styling, `ComponentStyle` (`style`) inline CSS properties, runtime theme mode (`AUTO`, `LIGHT`, `DARK`) and accent `themeColor` switching, and cross-platform object persistence via `PreferenceStore` across all **10 `GenericUI` backends** (desktop, terminal, mobile including iPadOS, and web).
 
 ---
 
 ## Key `GenericUI` APIs Demonstrated
 
 - **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `CounterFragment` (`@MainAppFragment`) and `CounterApp` (`@AppApplication` extending `FragmentApplication`) with `TitleBar`, `MenuBar`, and zero manual `main()` or per-backend bootstrap boilerplate.
-- **Core Widgets & Layouts**: `VStack`, `HStack` (with `FlexWrap.WRAP` multi-line wrapping), `Card`, `Button`, `Badge`, `Select`, `SelectOption`, `Switch`, `Heading`, and `Text`.
-- **`ComponentBootstrap` (`getBootstrap()`) & `ComponentStyle` (`getStyle()`)**: Uses strongly-typed `getBootstrap()` (`BootstrapType`, `BootstrapSize`, `SpacingScale`, `BorderRadiusStyle`, `ShadowElevation`, `FontWeight`, `FlexWrap.WRAP`), W3C `getStyle()` (`fontSizePx`, `color` on typography elements), strict custom CSS class isolation (`addClass` / `hasClass` / `getClasses`), and build-time `styles.scss` precompilation (`StylesPrecompiledStyleSheet` via `addStyleSheet(...)`).
-- **Runtime Theme (`ThemeConfig`) & Accent Color Switching**: Updates `setThemeMode(...)` / `getThemeMode()` / `getResolvedTheme()` (`ThemeMode.AUTO`, `ThemeMode.LIGHT`, `ThemeMode.DARK`), `setThemeConfig(...)`, and `setThemeColor(...)` (`#2563EB`, `#10B981`, `#8B5CF6`).
-- **`getPreferenceStore()` & `PreferenceStore` Object Persistence**: Automatically serializes and restores `CounterSettings` (`PreferenceSerializable` + `PreferenceObjectCodec`) via `IFragment.getPreferenceStore()` / `IApplication.getPreferenceStore()` across all 9 backends (`backends { all() }` enables `windows`, `macos`, `gtk`, `kde`, `swing`, `android`, `ios`, `ipados`, and `web`, with automatic Apple squircle/tile wrapping for `icon.svg`).
-- **`JestElectricRunner` Test Suite**: Full BDD (`describe`, `it`, `expect`, `expectNode`) and Robolectric-style (`launchApp`, `launchFragment`, `findById`, `performClick`, `performSelectValue`, `performSetChecked`) UI test coverage in `CounterJestTest.kt`.
+- **Core Widgets & Layouts**: `ColumnContainer`, `Column`, `HStack` (with `FlexWrap.WRAP` multi-line wrapping), `Card`, `Button`, `Badge`, `ProgressBar`, `Table`, `Select`, `SelectOption`, `Switch`, `Alert`, `StatusBar`, `Heading`, and `Text`.
+- **`ComponentBootstrap` (`bootstrap`) & `ComponentStyle` (`style`)**: Uses strongly-typed `bootstrap` (`BootstrapType`, `BootstrapSize`, `SpacingScale`, `BorderRadiusStyle`, `ShadowElevation`, `FontWeight`, `FlexWrap.WRAP`), W3C `style` (`fontSize`, `accentColor`, `borderRadius`, `width`, `height`), strict custom CSS class isolation (`addClass` / `hasClass` / `getClasses`), and build-time `styles.scss` precompilation (`Resource.style.styles` via `addStyleSheet(...)`).
+- **Runtime Theme (`ThemeConfig`) & Accent Color Switching**: Updates `setThemeMode(...)` / `getThemeMode()` / `getResolvedTheme()` (`ThemeMode.AUTO`, `ThemeMode.LIGHT`, `ThemeMode.DARK`), `setThemeColor(...)` (`#2563EB`, `#10B981`, `#8B5CF6`), and `MenuBar` commands (`Counter > Increment/Decrement/Reset to 0/Save Settings`, `Theme > ...`).
+- **`getPreferenceStore()` & `PreferenceStore` Object Persistence**: Automatically serializes and restores `CounterSettings` (`BinarySerializableObject` + `BinaryObjectCodec`) via `IFragment.getPreferenceStore()` / `IApplication.getPreferenceStore()` across all 10 backends (`backends { all() }` enables `windows`, `macos`, `gtk`, `kde`, `swing`, `curses`, `android`, `ios`, `ipados`, and `web`, with automatic Apple squircle/tile wrapping for `icon.svg`).
+- **7-Pillar `JestElectricRunner` Suite**: Full BDD (`describe`, `it`, `expect`, `expectNode`) and Robolectric-style (`launchApp`, `launchFragment`, `findById`, `clickMenu`, `performClick`, `performSelectValue`, `performSetChecked`, `configurePlatformDisplay`, `captureScreenshot`, `roboElectricBridge`, and Android host verification via internal `RoboElectricBootstrapMain` / `AndroidJestTestScopeExtensions`) UI test coverage in [`CounterJestTest.kt`](src/commonTest/kotlin/com/nexustools/genericui/examples/counter/CounterJestTest.kt) and [`CounterAndroidRoboElectricJestTest.kt`](src/androidHostTest/kotlin/com/nexustools/genericui/examples/counter/CounterAndroidRoboElectricJestTest.kt) (bridged via `allowLegacyTestSourceSets = true`; canonical suites use `src/commonJestElectricRunner/kotlin` & `src/androidJestElectricRunner/kotlin`).
 
 ---
 
@@ -32,21 +32,25 @@ examples/basics/counter-and-theme-switcher/
     │   └── resources/
     │       ├── icon.svg
     │       └── styles.scss
-    └── commonTest/
+    ├── commonTest/
+    │   └── kotlin/com/nexustools/genericui/examples/counter/
+    │       └── CounterJestTest.kt     # Cross-platform 7-pillar JestElectricRunner test suite
+    └── androidHostTest/
         └── kotlin/com/nexustools/genericui/examples/counter/
-            └── CounterJestTest.kt     # Cross-platform JestElectricRunner test suite
+            └── CounterAndroidRoboElectricJestTest.kt  # Android SharedPreferences & View Bitmap suite
 ```
 
 ---
 
-## Phase 4 Single-`commonMain` Configuration & Code
+## Single-`commonMain` Configuration & Code
 
 ### `build.gradle.kts`
 
 ```kotlin
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
+    id("com.nexustools.knode.jest")
 }
 
 genericui {
@@ -95,7 +99,7 @@ class CounterFragment(
 
 ---
 
-## Building & Running Across All 9 Backends
+## Building & Running Across All 10 Backends
 
 From `examples/basics/counter-and-theme-switcher`, invoke the root Gradle wrapper (`../../../gradlew`):
 
@@ -103,12 +107,13 @@ From `examples/basics/counter-and-theme-switcher`, invoke the root Gradle wrappe
 # Inspect resolved GenericUI backends, extensions, and SASS configuration
 ../../../gradlew printGenericUiConfig
 
-# Build / Run Desktop & Web targets
+# Build / Run Desktop, Terminal & Web targets
 ../../../gradlew developmentSwing
 ../../../gradlew developmentWindows
 ../../../gradlew developmentMac
 ../../../gradlew developmentLinuxGtk
 ../../../gradlew developmentLinuxKde
+../../../gradlew developmentCurses
 ../../../gradlew developmentWeb
 
 # Build Mobile targets
@@ -122,12 +127,17 @@ From `examples/basics/counter-and-theme-switcher`, invoke the root Gradle wrappe
 ## Running `JestElectricRunner` Tests
 
 ```bash
-# Run the headless JVM / Swing JestElectricRunner test suite
-../../../gradlew jvmTest
+# Run all host-runnable JestElectricRunner targets
+../../../gradlew jestElectricRunner
 
-# Compile Web (JS & WasmJS) and Native Windows targets
-../../../gradlew compileKotlinJs compileKotlinWasmJs compileKotlinMingwX64
+# Run individual backend suites (emitting JUnit XML under build/test-results/jestElectricRunner*/)
+../../../gradlew jestElectricRunnerSwing
+../../../gradlew jestElectricRunnerAndroid
+../../../gradlew jestElectricRunnerWindowsX64
+../../../gradlew jestElectricRunnerWebJs
+../../../gradlew jestElectricRunnerWebWasmJs
 
-# Run live onscreen Windows visual UI tests
-../../../gradlew windowsVisualTest
+# Toggle live onscreen Win32 visual test window on Windows
+../../../gradlew jestElectricRunnerWindowsX64 -PvisualOnWindows=true
+../../../gradlew jestElectricRunnerWindowsX64 -PvisualOnWindows=false
 ```

@@ -169,6 +169,8 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
     var activePreset: ScssThemePreset = ScssThemePreset.RAINBOW_PRISM
         private set
 
+    private var suppressEditorLiveApply: Boolean = false
+
     val liveScssEngine: LiveScssStyleEngine = LiveScssStyleEngine(ScssThemePreset.RAINBOW_PRISM.scssSource)
 
     // Outer Shell Components (Outside MdiContainer — never affected by liveScssEngine!)
@@ -478,12 +480,14 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
 
         // Bind LiveScssStyleEngine strictly to mdiContainer so outer editor, menubar, and shell are NEVER affected
         liveScssEngine.bindRootComponent(mdiContainer)
-        applyScssSource(scssEditor.getText())
+        syncUiFromCompileResult(liveScssEngine.lastCompileResult)
     }
 
     override fun onCreate(savedState: FragmentBundle?) {
         super.onCreate(savedState)
-        liveScssEngine.reapplyToBoundComponents()
+        if (mdiContainer.computedStyle == null) {
+            liveScssEngine.reapplyToBoundComponents()
+        }
     }
 
     private fun buildOuterMenuBar() {
@@ -1170,6 +1174,7 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
         presetSunsetButton.setOnClick { selectThemePreset(ScssThemePreset.SUNSET_WARM) }
 
         scssEditor.setOnTextChanged { updatedText ->
+            if (suppressEditorLiveApply) return@setOnTextChanged
             if (liveScssSwitch.isChecked) {
                 applyScssSource(updatedText)
             } else {
@@ -1184,7 +1189,12 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
 
         formatScssButton.setOnClick {
             val formatted = formatScssSource(scssEditor.getText())
-            scssEditor.setText(formatted)
+            suppressEditorLiveApply = true
+            try {
+                scssEditor.setText(formatted)
+            } finally {
+                suppressEditorLiveApply = false
+            }
             if (liveScssSwitch.isChecked) {
                 applyScssSource(formatted)
             }
@@ -1207,12 +1217,22 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
         presetEmeraldButton.bootstrap.outline = (preset != ScssThemePreset.EMERALD_STUDIO)
         presetSunsetButton.bootstrap.outline = (preset != ScssThemePreset.SUNSET_WARM)
 
-        scssEditor.setText(preset.scssSource)
+        suppressEditorLiveApply = true
+        try {
+            scssEditor.setText(preset.scssSource)
+        } finally {
+            suppressEditorLiveApply = false
+        }
         return applyScssSource(preset.scssSource)
     }
 
     fun applyScssSource(scssSource: String): ScssCompileResult {
         val result = liveScssEngine.updateScss(scssSource)
+        syncUiFromCompileResult(result)
+        return result
+    }
+
+    private fun syncUiFromCompileResult(result: ScssCompileResult) {
         val diagnostics = result.errors.map { err ->
             val lineIdx = (err.line - 1).coerceAtLeast(0)
             val colIdx = (err.column - 1).coerceAtLeast(0)
@@ -1242,7 +1262,6 @@ class MdiComponentAndScssShowcaseFragment : Fragment() {
             scssStatusBadge.text = "SCSS Error: $firstError"
             scssStatusBadge.bootstrap.type = BootstrapType.DANGER
         }
-        return result
     }
 
     private fun syncEditorDiagnostics(errorCount: Int) {

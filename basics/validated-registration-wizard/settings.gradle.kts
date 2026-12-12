@@ -1,7 +1,10 @@
 pluginManagement {
-    includeBuild("../../../lib/knode/jest/gradle-plugin")
-    includeBuild("../../../lib/knode")
-    includeBuild("../../..")
+    fun realBuildDir(path: String): String =
+        file(path).let { if (it.exists()) it.toPath().toRealPath().toString() else path }
+
+    includeBuild(realBuildDir("../../../lib/knode/jest/gradle-plugin"))
+    includeBuild(realBuildDir("../../../lib/knode"))
+    includeBuild(realBuildDir("../../.."))
     repositories {
         google()
         mavenCentral()
@@ -22,5 +25,8 @@ dependencyResolutionManagement {
 
 rootProject.name = "validated-registration-wizard"
 
-includeBuild("../../../lib/knode")
-includeBuild("../../..")
+fun realBuildDir(path: String): String =
+    file(path).let { if (it.exists()) it.toPath().toRealPath().toString() else path }
+
+includeBuild(realBuildDir("../../../lib/knode"))
+includeBuild(realBuildDir("../../.."))

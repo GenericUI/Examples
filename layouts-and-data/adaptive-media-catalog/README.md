@@ -1,16 +1,16 @@
 # Adaptive Media Catalog (`examples/layouts-and-data/adaptive-media-catalog`)
 
-Demonstrates responsive 3-posture layout adaptation in `GenericUI` using `AdaptiveSplitTabFragment`, seamlessly re-parenting the primary media viewport and secondary tab container across **Desktop/Tablet Multi-Column Split** (`TABLET_DESKTOP_COLUMNS`), **Phone Landscape Immersive Fullscreen** (`PHONE_LANDSCAPE_FULLSCREEN`), and **Phone Portrait Single-Flow Tabs** (`PORTRAIT_SINGLE_FLOW_TABS`) without interrupting playback state across all 9 backends (desktop, Android/iOS/iPadOS mobile, and web).
+Demonstrates responsive 3-posture layout adaptation in `GenericUI` using `HybridColumnFragment` (`HybridColumnLayout`), seamlessly adapting the primary media viewport and secondary columns (`Channels`, `Queue`, `Details`) across **Desktop/Tablet Multi-Column Split** (`HybridLayoutMode.COLUMNS` at `1280x800`), **Phone Landscape Immersive Fullscreen** (`HybridLayoutMode.FULLSCREEN` at `800x390`), and **Phone Portrait Single-Flow Tabs** (`HybridLayoutMode.SINGLE` at `390x844`) without interrupting playback state across all **10 platform backends** (Windows, macOS, GTK, KDE, Swing, Curses, Android, iOS, iPadOS, and Web JS/WasmJS).
 
 ---
 
 ## Key `GenericUI` APIs Demonstrated
 
-- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `AdaptiveMediaCatalogFragment` (`@MainAppFragment` extending `AdaptiveSplitTabFragment`) and `AdaptiveMediaCatalogApp` (`@AppApplication` extending `FragmentApplication`) with `ThemeMode.AUTO` (`setThemeMode(ThemeMode.AUTO)`) and `StylesPrecompiledStyleSheet` (`addStyleSheet(...)`).
+- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `AdaptiveMediaCatalogFragment` (`@MainAppFragment` extending `HybridColumnFragment`) and `AdaptiveMediaCatalogApp` (`@AppApplication` extending `FragmentApplication`) with `ThemeMode.AUTO` (`setThemeMode(ThemeMode.AUTO)`) and compiled SCSS (`addStyleSheet(Resource.style.styles)`).
 - **`ComponentBootstrap` (`bootstrap { ... }`) & `ComponentStyle` (`style { ... }`)**: Uses `:extensions:ui:dsl` `bootstrap { ... }` and `style { ... }` builders (`BootstrapType`, `BootstrapSize`, `BorderRadiusStyle`, `ShadowElevation`, `SpacingScale`, `FontWeight`, `accentColor`) with strict custom CSS class isolation.
-- **Adaptive Helper Fragment**: `AdaptiveSplitTabFragment`, `AdaptiveSplitTabFragment.LayoutMode`, `WindowConfiguration`, `setPrimaryView`, and `addTab`.
-- **Navigation & Surfaces**: `TabContainer` (`Channels`, `Queue`, `Details`), `Card`, `Badge`, `Button`, `Heading`, `Label`, `HStack`, and `VStack`.
-- **Posture Simulation & Testing**: Live switching between Desktop (`1280x800`), Phone Landscape (`800x390`), and Phone Portrait (`390x844`) postures verified with `JestElectricRunner` (`AdaptiveMediaCatalogJestTest.kt`).
+- **Adaptive Hybrid Column Helper**: `HybridColumnFragment`, `HybridFoldMode.PIN_FIRST_COLUMN_TOP`, `HybridFullscreenPolicy.AUTO_PHONE_LANDSCAPE_AND_TABLET_LOCKED`, `HybridLayoutMode`, `WindowConfiguration`, `addColumn`, `selectTab`, and `onBackPressed`.
+- **Media Transport & Queue**: Channel selection (`ch-synthwave`, `ch-kotlin-conf`, `ch-lofi-studio`, `ch-space-doc`), wrap-around next/prev transport, play/pause state, queue deduplication/clearing, `ProgressBar`, `Card`, `Badge`, `Button`, `Heading`, `Label`, `HStack`, and `VStack`.
+- **7-Pillar `JestElectricRunner` Suite**: Comprehensive multiplatform coverage in `AdaptiveMediaCatalogJestTest.kt` (shell & remount lifecycle, 3-posture adaptation + tabs, transport & queue edge cases, `LIGHT`/`DARK`/`AUTO` themes & SCSS isolation, `160x120` screenshot pixel deltas, and Android `roboElectricBridge` qualifiers/view tree).
 
 ---
 
@@ -26,26 +26,27 @@ examples/layouts-and-data/adaptive-media-catalog/
     ├── commonMain/
     │   ├── kotlin/com/nexustools/genericui/examples/mediacatalog/
     │   │   ├── AdaptiveMediaCatalogApp.kt        # @AppApplication FragmentApplication
-    │   │   ├── AdaptiveMediaCatalogFragment.kt   # @MainAppFragment AdaptiveSplitTabFragment media catalog
+    │   │   ├── AdaptiveMediaCatalogFragment.kt   # @MainAppFragment HybridColumnFragment media catalog
     │   │   └── CatalogChannelItem.kt             # Channel metadata model
     │   └── resources/
     │       ├── icon.svg
     │       └── styles.scss
     └── commonTest/
         └── kotlin/com/nexustools/genericui/examples/mediacatalog/
-            └── AdaptiveMediaCatalogJestTest.kt   # Cross-platform JestElectricRunner test suite
+            └── AdaptiveMediaCatalogJestTest.kt   # 7-pillar JestElectricRunner test suite
 ```
 
 ---
 
-## Phase 4 Single-`commonMain` Configuration & Code
+## Configuration & Entrypoint
 
 ### `build.gradle.kts`
 
 ```kotlin
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
+    id("com.nexustools.knode.jest")
 }
 
 genericui {
@@ -54,11 +55,12 @@ genericui {
         name = "Adaptive Media Catalog"
         version = "1.0.0"
         vendor = "NexusTools"
-        description = "Responsive 3-posture AdaptiveSplitTabFragment media catalog for GenericUI."
+        description = "Responsive 3-posture HybridColumnFragment media catalog for GenericUI."
     }
     window {
         title = "GenericUI — Adaptive Media Catalog"
         icon = "src/commonMain/resources/icon.svg"
+        aspectRatio(16, 9)
     }
     theme {
         mode = "auto"
@@ -81,17 +83,16 @@ genericui {
 
 ```kotlin
 @MainAppFragment
-class AdaptiveMediaCatalogFragment : AdaptiveSplitTabFragment(
-    phoneLandscapeFullscreen = true,
-    primaryColumnWeight = 1.8f,
-    secondaryColumnWeight = 1.0f
+class AdaptiveMediaCatalogFragment : HybridColumnFragment(
+    foldMode = HybridFoldMode.PIN_FIRST_COLUMN_TOP,
+    fullscreenPolicy = HybridFullscreenPolicy.AUTO_PHONE_LANDSCAPE_AND_TABLET_LOCKED
 ) {
     override fun onCreate(savedState: FragmentBundle?) {
         super.onCreate(savedState)
-        setPrimaryView(buildPrimaryViewportStage())
-        addTab("Channels", buildChannelsTabPane())
-        addTab("Queue", buildQueueTabPane())
-        addTab("Details", buildDetailsTabPane())
+        addColumn(id = "primary", title = "Now Playing", weight = 1.8f, component = buildPrimaryViewportStage())
+        addColumn(id = "channels", title = "Channels", weight = 1.0f, component = buildChannelsTabPane())
+        addColumn(id = "queue", title = "Queue", weight = 1.0f, component = buildQueueTabPane())
+        addColumn(id = "details", title = "Details", weight = 1.0f, component = buildDetailsTabPane())
         refreshNowPlayingAndTabs()
         syncPostureBadges()
     }
@@ -100,7 +101,7 @@ class AdaptiveMediaCatalogFragment : AdaptiveSplitTabFragment(
 
 ---
 
-## Building & Running Across All 9 Backends
+## Building & Running Across Backends
 
 From `examples/layouts-and-data/adaptive-media-catalog`, invoke the root Gradle wrapper (`../../../gradlew`):
 
@@ -131,16 +132,24 @@ From `examples/layouts-and-data/adaptive-media-catalog`, invoke the root Gradle 
 
 ## Running the `JestElectricRunner` Test Suite
 
+All tests run via the unified `jestElectricRunner*` Gradle tasks (emitting JUnit XML to `build/test-results/<taskName>/`):
+
 ```bash
-# Headless JVM / Swing test suite
-../../../gradlew jvmTest
+# Run all host-enabled JestElectricRunner targets
+../../../gradlew jestElectricRunner
 
-# Native Windows test suite
-../../../gradlew mingwX64Test
+# Desktop JVM (Swing)
+../../../gradlew jestElectricRunnerSwing
 
-# Live Visual Win32 Window Test Runner on Windows
-../../../gradlew windowsVisualTest
+# Native Windows (headless or live visual Win32 window)
+../../../gradlew jestElectricRunnerWindowsX64
+../../../gradlew jestElectricRunnerWindowsX64 -PvisualOnWindows=true
 
-# Web (JS / WasmJS) tests
-../../../gradlew jsTest wasmJsTest
+# Android (internal RoboElectricBootstrapMain + Robolectric 4.18.1 + Android SDK 37)
+../../../gradlew jestElectricRunnerAndroid
+
+# Web (JS-IR & Kotlin/Wasm via Swing WebView runner)
+../../../gradlew jestElectricRunnerWebJs
+../../../gradlew jestElectricRunnerWebWasmJs
+../../../gradlew jestElectricRunnerWeb
 ```

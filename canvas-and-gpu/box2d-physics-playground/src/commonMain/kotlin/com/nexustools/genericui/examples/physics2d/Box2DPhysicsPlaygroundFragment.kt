@@ -19,7 +19,7 @@ import com.nexustools.genericui.enums.css.CssCursor
 import com.nexustools.genericui.ext.box2d.Body2D
 import com.nexustools.genericui.ext.box2d.BodyDef2D
 import com.nexustools.genericui.ext.box2d.BodyType2D
-import com.nexustools.genericui.ext.box2d.Box2DDebugDrawer
+import com.nexustools.genericui.ext.engine2d.Canvas2DPhysicsDebugDrawer
 import com.nexustools.genericui.ext.box2d.CircleShape2D
 import com.nexustools.genericui.ext.box2d.FixtureDef2D
 import com.nexustools.genericui.ext.box2d.PolygonShape2D
@@ -49,7 +49,7 @@ import kotlin.math.roundToInt
 /**
  * Interactive 2D rigid-body physics sandbox built with `:extensions:physics:box2d`
  * ([World2D], [Body2D], [PolygonShape2D], [CircleShape2D], [RevoluteJoint2D],
- * [Box2DDebugDrawer]) and rendered onto [Canvas2D].
+ * [Canvas2DPhysicsDebugDrawer]) and rendered onto [Canvas2D].
  */
 @MainAppFragment
 class Box2DPhysicsPlaygroundFragment : Fragment() {
@@ -57,7 +57,7 @@ class Box2DPhysicsPlaygroundFragment : Fragment() {
     var world: World2D = World2D(gravity = Vec2(0f, -9.81f))
         private set
 
-    val debugDrawer: Box2DDebugDrawer = Box2DDebugDrawer(
+    val debugDrawer: Canvas2DPhysicsDebugDrawer = Canvas2DPhysicsDebugDrawer(
         pixelsPerMeter = 46f,
         offsetX = 280f,
         offsetY = 190f,
@@ -77,6 +77,7 @@ class Box2DPhysicsPlaygroundFragment : Fragment() {
         private set
 
     private var spawnSequenceIndex: Int = 0
+    private var suppressPhysicsStepOnRender: Boolean = false
 
     lateinit var arenaSurface: Canvas2D
     lateinit var bodyCountBadge: Badge
@@ -187,8 +188,8 @@ class Box2DPhysicsPlaygroundFragment : Fragment() {
                                 id = "physics-arena-canvas",
                                 classes = "physics-arena-canvas",
                                 onRender = { ctx, _, _, _ ->
-                                    if (!self.isPaused) {
-                                        self.stepSimulation(steps = 1, redrawImmediately = false)
+                                    if (!self.isPaused && !self.suppressPhysicsStepOnRender) {
+                                        self.stepSimulation(steps = 1, redrawImmediately = false, syncTable = false)
                                     }
                                     self.renderWorldToContext(ctx)
                                 }
@@ -479,13 +480,18 @@ class Box2DPhysicsPlaygroundFragment : Fragment() {
         return body
     }
 
-    fun stepSimulation(steps: Int = 1, timeStepSeconds: Float = 1f / 60f, redrawImmediately: Boolean = true) {
+    fun stepSimulation(
+        steps: Int = 1,
+        timeStepSeconds: Float = 1f / 60f,
+        redrawImmediately: Boolean = true,
+        syncTable: Boolean = true
+    ) {
         val count = steps.coerceAtLeast(1)
         repeat(count) {
             world.step(timeStepSeconds = timeStepSeconds, velocityIterations = 8, positionIterations = 3)
             totalStepCount++
         }
-        syncTelemetryLabels("Stepped simulation ($totalStepCount total steps)")
+        syncTelemetryLabels("Stepped simulation ($totalStepCount total steps)", syncTable = syncTable)
         if (redrawImmediately) {
             requestArenaRender()
         }
@@ -541,7 +547,12 @@ class Box2DPhysicsPlaygroundFragment : Fragment() {
 
     private fun requestArenaRender() {
         if (::arenaSurface.isInitialized) {
-            arenaSurface.requestRender()
+            suppressPhysicsStepOnRender = true
+            try {
+                arenaSurface.requestRender()
+            } finally {
+                suppressPhysicsStepOnRender = false
+            }
         }
     }
 
@@ -638,27 +649,35 @@ class Box2DPhysicsPlaygroundFragment : Fragment() {
         }
     }
 
-    private fun syncTelemetryLabels(statusMessage: String) {
+    private fun syncTelemetryLabels(statusMessage: String, syncTable: Boolean = true) {
         if (!::presetBadge.isInitialized) return
-        presetBadge.text = "Scene: ${activePreset.label}"
-        presetBadge.bootstrap.type = when (activePreset) {
+        val nextPresetText = "Scene: ${activePreset.label}"
+        if (presetBadge.text != nextPresetText) presetBadge.text = nextPresetText
+        val nextBadgeType = when (activePreset) {
             PhysicsScenePreset.PYRAMID_STACK -> BootstrapType.PRIMARY
             PhysicsScenePreset.PENDULUM_CRADLE -> BootstrapType.INFO
             PhysicsScenePreset.BOUNCY_CASCADE -> BootstrapType.SUCCESS
         }
+        if (presetBadge.bootstrap.type != nextBadgeType) presetBadge.bootstrap.type = nextBadgeType
         val totalBodies = world.bodies.size
         val dynCount = dynamicBodies().size
         val staticCount = totalBodies - dynCount
-        bodyCountBadge.text = "Bodies: $totalBodies"
-        stepCountBadge.text = "Steps: $totalStepCount"
+        val nextBodyText = "Bodies: $totalBodies"
+        if (bodyCountBadge.text != nextBodyText) bodyCountBadge.text = nextBodyText
+        val nextStepText = "Steps: $totalStepCount"
+        if (stepCountBadge.text != nextStepText) stepCountBadge.text = nextStepText
         if (::dynamicSummaryBadge.isInitialized) {
-            dynamicSummaryBadge.text = "Dynamic: $dynCount | Static: $staticCount"
+            val nextDynText = "Dynamic: $dynCount | Static: $staticCount"
+            if (dynamicSummaryBadge.text != nextDynText) dynamicSummaryBadge.text = nextDynText
         }
         if (::jointSummaryLabel.isInitialized) {
-            jointSummaryLabel.text = "Revolute Joints: ${world.joints.size} | Contacts: ${world.contacts.size}"
+            val nextJointText = "Revolute Joints: ${world.joints.size} | Contacts: ${world.contacts.size}"
+            if (jointSummaryLabel.text != nextJointText) jointSummaryLabel.text = nextJointText
         }
-        statusLabel.text = statusMessage
-        syncBodyTable()
+        if (statusLabel.text != statusMessage) statusLabel.text = statusMessage
+        if (syncTable || totalStepCount % 15 == 0) {
+            syncBodyTable()
+        }
     }
 
     private fun syncBodyTable() {

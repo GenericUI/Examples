@@ -1,6 +1,6 @@
 package com.nexustools.genericui.examples.platformer2d
 
-import com.nexustools.genericui.ext.gamepad.ControllerHardwareProfile
+import com.nexustools.knode.gamepad.ControllerHardwareProfile
 
 /**
  * Live telemetry snapshot of Skyline Courier 2D state.

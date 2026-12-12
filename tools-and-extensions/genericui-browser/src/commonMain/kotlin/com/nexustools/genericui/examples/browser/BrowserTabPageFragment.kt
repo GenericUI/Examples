@@ -171,7 +171,7 @@ class BrowserTabPageFragment(
             val preempted = stoppedSupersededUrl
             if (preempted != null && resolved == preempted && currentUrl != resolved) {
                 stoppedSupersededUrl = null
-            } else if (!(webView.isLoading && resolved.isNotEmpty() && !isNewTabUrl(currentUrl) && resolved != currentUrl)) {
+            } else if (!((isPageLoading || webView.isLoading) && resolved.isNotEmpty() && !isNewTabUrl(currentUrl) && resolved != currentUrl)) {
                 stoppedSupersededUrl = null
                 if (resolved.isNotEmpty() && !isNewTabUrl(currentUrl)) {
                     val docTitle = if (hasDocumentTitle) {
@@ -414,9 +414,14 @@ class BrowserTabPageFragment(
 
     private fun navigateToHistoryEntry(entry: BrowserHistoryEntry, isBack: Boolean) {
         val previousUrl = currentUrl
+        val wasLoading = isPageLoading
         hasDocumentTitle = false
         applyLocationMetadata(entry.url)
         if (isNewTabUrl(entry.url)) {
+            if (wasLoading) {
+                stoppedSupersededUrl = previousUrl
+                webView.stopLoading()
+            }
             activeLoadToken += 1
             setLoadingState(false)
             syncActiveSurface()
@@ -441,6 +446,10 @@ class BrowserTabPageFragment(
 
         if (previousUrl != entry.url) {
             updateFaviconUrl(null)
+        }
+        if (wasLoading) {
+            stoppedSupersededUrl = previousUrl
+            webView.stopLoading()
         }
         val token = ++activeLoadToken
         setLoadingState(true)

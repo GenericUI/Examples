@@ -9,21 +9,21 @@ import com.nexustools.genericui.ext.engine.svg.HumanoidSkeleton2DFactory
 import com.nexustools.genericui.ext.engine.svg.SkeletalAnimator2D
 import com.nexustools.genericui.ext.engine.svg.Skeleton2D
 import com.nexustools.genericui.ext.engine.threading.GameLoopScheduler
-import com.nexustools.genericui.ext.gamepad.AdaptiveTriggerEffect
-import com.nexustools.genericui.ext.gamepad.AdaptiveTriggerSide
-import com.nexustools.genericui.ext.gamepad.ControllerHardwareProfile
-import com.nexustools.genericui.ext.gamepad.GamepadAxis
-import com.nexustools.genericui.ext.gamepad.GamepadButton
-import com.nexustools.genericui.ext.gamepad.GamepadFrameSnapshot
-import com.nexustools.genericui.ext.gamepad.GamepadManager
-import com.nexustools.genericui.ext.gamepad.GamepadRumbleRequest
-import com.nexustools.genericui.ext.gamepad.PlayStationControllerFeatures
-import com.nexustools.genericui.ext.gamepad.SixAxisMotionState
-import com.nexustools.genericui.ext.gamepad.SwitchControllerFeatures
-import com.nexustools.genericui.ext.gamepad.SwitchHdRumbleCommand
-import com.nexustools.genericui.ext.gamepad.SwitchHomeLedPattern
-import com.nexustools.genericui.ext.gamepad.XboxControllerFeatures
-import com.nexustools.genericui.ext.gamepad.XboxImpulseRumbleCommand
+import com.nexustools.knode.gamepad.AdaptiveTriggerEffect
+import com.nexustools.knode.gamepad.AdaptiveTriggerSide
+import com.nexustools.knode.gamepad.ControllerHardwareProfile
+import com.nexustools.knode.gamepad.GamepadAxis
+import com.nexustools.knode.gamepad.GamepadButton
+import com.nexustools.knode.gamepad.GamepadFrameSnapshot
+import com.nexustools.knode.gamepad.GamepadManager
+import com.nexustools.knode.gamepad.GamepadRumbleRequest
+import com.nexustools.knode.gamepad.PlayStationControllerFeatures
+import com.nexustools.knode.gamepad.SixAxisMotionState
+import com.nexustools.knode.gamepad.SwitchControllerFeatures
+import com.nexustools.knode.gamepad.SwitchHdRumbleCommand
+import com.nexustools.knode.gamepad.SwitchHomeLedPattern
+import com.nexustools.knode.gamepad.XboxControllerFeatures
+import com.nexustools.knode.gamepad.XboxImpulseRumbleCommand
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -207,17 +207,17 @@ class DungeonEngineController(
                 deviceId = "sim-${profile.name.lowercase()}",
                 deviceName = "Simulated ${profile.name}",
                 profile = profile,
-                playStation = if (profile.family == com.nexustools.genericui.ext.gamepad.ControllerFamily.PLAYSTATION) {
+                playStation = if (profile.family == com.nexustools.knode.gamepad.ControllerFamily.PLAYSTATION) {
                     PlayStationControllerFeatures()
                 } else {
                     null
                 },
-                switchFeatures = if (profile.family == com.nexustools.genericui.ext.gamepad.ControllerFamily.NINTENDO_SWITCH) {
+                switchFeatures = if (profile.family == com.nexustools.knode.gamepad.ControllerFamily.NINTENDO_SWITCH) {
                     SwitchControllerFeatures()
                 } else {
                     null
                 },
-                xbox = if (profile.family == com.nexustools.genericui.ext.gamepad.ControllerFamily.XBOX) {
+                xbox = if (profile.family == com.nexustools.knode.gamepad.ControllerFamily.XBOX) {
                     XboxControllerFeatures()
                 } else {
                     null
@@ -264,7 +264,7 @@ class DungeonEngineController(
             pitchRad = gyroPitchRadPerSec * 0.2f,
             yawRad = gyroYawRadPerSec * 0.2f,
             rollRad = 0f,
-            isAvailable = profile.family != com.nexustools.genericui.ext.gamepad.ControllerFamily.GENERIC
+            isAvailable = profile.family != com.nexustools.knode.gamepad.ControllerFamily.GENERIC
         )
         val snap = GamepadFrameSnapshot(
             playerIndex = 0,
@@ -273,20 +273,20 @@ class DungeonEngineController(
             deviceName = "Simulated ${profile.name}",
             profile = profile,
             pressedButtonsMask = pressedButtonsMask,
-            leftStick = com.nexustools.genericui.ext.gamepad.GamepadAxis2D(leftStickX, leftStickY),
-            rightStick = com.nexustools.genericui.ext.gamepad.GamepadAxis2D(rightStickX, rightStickY),
+            leftStick = com.nexustools.knode.gamepad.GamepadAxis2D(leftStickX, leftStickY),
+            rightStick = com.nexustools.knode.gamepad.GamepadAxis2D(rightStickX, rightStickY),
             motion = motion,
-            playStation = if (profile.family == com.nexustools.genericui.ext.gamepad.ControllerFamily.PLAYSTATION) {
+            playStation = if (profile.family == com.nexustools.knode.gamepad.ControllerFamily.PLAYSTATION) {
                 PlayStationControllerFeatures()
             } else {
                 null
             },
-            switchFeatures = if (profile.family == com.nexustools.genericui.ext.gamepad.ControllerFamily.NINTENDO_SWITCH) {
+            switchFeatures = if (profile.family == com.nexustools.knode.gamepad.ControllerFamily.NINTENDO_SWITCH) {
                 SwitchControllerFeatures()
             } else {
                 null
             },
-            xbox = if (profile.family == com.nexustools.genericui.ext.gamepad.ControllerFamily.XBOX) {
+            xbox = if (profile.family == com.nexustools.knode.gamepad.ControllerFamily.XBOX) {
                 XboxControllerFeatures()
             } else {
                 null
@@ -326,17 +326,17 @@ class DungeonEngineController(
                 deviceId = "preview-${activeProfile.name.lowercase()}",
                 deviceName = activeProfile.name,
                 profile = activeProfile,
-                playStation = if (activeProfile.family == com.nexustools.genericui.ext.gamepad.ControllerFamily.PLAYSTATION) {
+                playStation = if (activeProfile.family == com.nexustools.knode.gamepad.ControllerFamily.PLAYSTATION) {
                     PlayStationControllerFeatures()
                 } else {
                     null
                 },
-                switchFeatures = if (activeProfile.family == com.nexustools.genericui.ext.gamepad.ControllerFamily.NINTENDO_SWITCH) {
+                switchFeatures = if (activeProfile.family == com.nexustools.knode.gamepad.ControllerFamily.NINTENDO_SWITCH) {
                     SwitchControllerFeatures()
                 } else {
                     null
                 },
-                xbox = if (activeProfile.family == com.nexustools.genericui.ext.gamepad.ControllerFamily.XBOX) {
+                xbox = if (activeProfile.family == com.nexustools.knode.gamepad.ControllerFamily.XBOX) {
                     XboxControllerFeatures()
                 } else {
                     null
@@ -633,9 +633,9 @@ class DungeonEngineController(
         }
 
         lastHardwareEffectTelemetry = when (activeProfile.family) {
-            com.nexustools.genericui.ext.gamepad.ControllerFamily.PLAYSTATION ->
+            com.nexustools.knode.gamepad.ControllerFamily.PLAYSTATION ->
                 "DualSense RGB($r,$g,$b) • Trigger=${if (hpRatio <= 0.35f) "Heavy Tension" else "Sword Detent"}"
-            com.nexustools.genericui.ext.gamepad.ControllerFamily.NINTENDO_SWITCH ->
+            com.nexustools.knode.gamepad.ControllerFamily.NINTENDO_SWITCH ->
                 "Switch Pro LEDs=Floor$floorNumber • HD Rumble=${(high * 100).roundToInt()}%"
             else ->
                 "Xbox Impulse Rumble L=${(low * 100).roundToInt()}% RT=${(high * 80).roundToInt()}%"

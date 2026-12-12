@@ -1,6 +1,6 @@
 package com.nexustools.genericui.examples.dungeoncrawler
 
-import com.nexustools.genericui.ext.gamepad.ControllerHardwareProfile
+import com.nexustools.knode.gamepad.ControllerHardwareProfile
 
 /**
  * Immutable snapshot of dungeon run progression, hero stats, cursor state, and controller profile.

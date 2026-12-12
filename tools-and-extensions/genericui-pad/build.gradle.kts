@@ -1,5 +1,5 @@
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
     id("com.nexustools.knode.jest")
 }
@@ -13,7 +13,7 @@ genericui {
         name = "GenericUIPad"
         version = "1.0.0"
         vendor = "NexusTools"
-        description = "Windows 11 Dark-Mode Tabbed Notepad & Rich Markdown Editor clone powered by GenericUI across all 9 backends."
+        description = "Windows 11 Dark-Mode Tabbed Notepad & Rich Markdown Editor clone powered by GenericUI across all 10 backends."
     }
     window {
         title = "GenericUIPad"
@@ -31,7 +31,7 @@ genericui {
             windowTitle = "GenericUIPad"
             appVersion = "1.0.0"
             vendor = "NexusTools"
-            description = "Windows 11 Dark-Mode Tabbed Notepad & Rich Markdown Editor clone powered by GenericUI across all 9 backends."
+            description = "Windows 11 Dark-Mode Tabbed Notepad & Rich Markdown Editor clone powered by GenericUI across all 10 backends."
             icon = "src/commonMain/resources/icon.svg"
             webIcon = "src/commonMain/resources/icon.svg"
             linuxIcon = "src/commonMain/resources/icon.svg"
@@ -41,7 +41,7 @@ genericui {
             allowInstallAsWebApp = true
             name = "GenericUIPad"
             shortName = "GenericUIPad"
-            description = "Windows 11 Dark-Mode Tabbed Notepad & Rich Markdown Editor clone powered by GenericUI across all 9 backends."
+            description = "Windows 11 Dark-Mode Tabbed Notepad & Rich Markdown Editor clone powered by GenericUI across all 10 backends."
             display = "standalone"
             backgroundColor = "#18181B"
             themeColor = "#1E1E1E"

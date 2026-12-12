@@ -1,5 +1,5 @@
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
     id("com.nexustools.knode.jest")
 }
@@ -13,7 +13,7 @@ genericui {
         name = "Adaptive Media Catalog"
         version = "1.0.0"
         vendor = "NexusTools"
-        description = "Responsive 3-posture AdaptiveSplitTabFragment media catalog for GenericUI."
+        description = "Responsive 3-posture HybridColumnFragment media catalog for GenericUI."
     }
     window {
         title = "GenericUI — Adaptive Media Catalog"
@@ -35,7 +35,7 @@ genericui {
             windowHeight = 800
             appVersion = "1.0.0"
             vendor = "NexusTools"
-            description = "Responsive 3-posture AdaptiveSplitTabFragment media catalog for GenericUI."
+            description = "Responsive 3-posture HybridColumnFragment media catalog for GenericUI."
             icon = "src/commonMain/resources/icon.svg"
             webIcon = "src/commonMain/resources/icon.svg"
             linuxIcon = "src/commonMain/resources/icon.svg"

@@ -281,7 +281,10 @@ class SketchpadFragment : Fragment() {
                                 onRender = { ctx, deltaMs, _, frameNum ->
                                     self.renderedFrameCount = max(self.renderedFrameCount + 1L, frameNum)
                                     self.lastFrameDeltaMsValue = deltaMs
-                                    self.vblankFrameBadge.text = "VBlank Frames: ${self.renderedFrameCount}"
+                                    val nextBadge = "VBlank Frames: ${self.renderedFrameCount}"
+                                    if (self.vblankFrameBadge.text != nextBadge) {
+                                        self.vblankFrameBadge.text = nextBadge
+                                    }
                                     self.renderSketchpadScene(ctx)
                                 }
                             ) {
@@ -319,7 +322,7 @@ class SketchpadFragment : Fragment() {
 
                             label("Stroke Color Hex & Swatches")
                             self.strokeColorPicker.onColorChanged = { chosen ->
-                                self.activeColorHex = chosen.toHex()
+                                self.activeColorHex = chosen.toHex(includeAlpha = false).uppercase()
                                 self.colorSwatchBox.foregroundColor = chosen
                                 self.syncStatusControls()
                                 self.sketchCanvas.requestRender()
@@ -327,14 +330,14 @@ class SketchpadFragment : Fragment() {
                             self.strokeColorPicker.onValueChanged = { text ->
                                 val parsed = RgbaColor.fromCss(text)
                                 if (parsed != null) {
-                                    self.activeColorHex = parsed.toHex()
+                                    self.activeColorHex = parsed.toHex(includeAlpha = false).uppercase()
                                     self.colorSwatchBox.foregroundColor = parsed
                                     self.syncStatusControls()
                                     self.sketchCanvas.requestRender()
                                 }
                             }
                             self.colorSwatchBox.onForegroundChanged = { chosen ->
-                                self.activeColorHex = chosen.toHex()
+                                self.activeColorHex = chosen.toHex(includeAlpha = false).uppercase()
                                 if (self.strokeColorPicker.value != self.activeColorHex) {
                                     self.strokeColorPicker.value = self.activeColorHex
                                 }
@@ -661,22 +664,20 @@ class SketchpadFragment : Fragment() {
         // Subtle coordinate grid
         ctx.setStrokeColor(RgbaColor(30, 41, 59, 255))
         ctx.setLineWidth(1f)
+        ctx.beginPath()
         var gx = 40f
         while (gx < w) {
-            ctx.beginPath()
             ctx.moveTo(gx, 0f)
             ctx.lineTo(gx, h)
-            ctx.stroke()
             gx += 40f
         }
         var gy = 40f
         while (gy < h) {
-            ctx.beginPath()
             ctx.moveTo(0f, gy)
             ctx.lineTo(w, gy)
-            ctx.stroke()
             gy += 40f
         }
+        ctx.stroke()
 
         val curveMidGain = if (::curveEditor.isInitialized) {
             curveEditor.sampleCurveY(0.5f).coerceIn(0.25f, 2.0f)
@@ -684,11 +685,12 @@ class SketchpadFragment : Fragment() {
             1.0f
         }
 
-        for (cmd in _commands) {
+        val commandsSnapshot = _commands.toList()
+        for (cmd in commandsSnapshot) {
             drawCommand(ctx, cmd, curveMidGain)
         }
 
-        val inProgress = activeStrokePoints
+        val inProgress = activeStrokePoints?.toList()
         if (inProgress != null && inProgress.size >= 2) {
             drawCommand(
                 ctx,

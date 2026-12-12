@@ -193,8 +193,7 @@ class PadDocumentTabFragment(
                     "- List item"
                 } else {
                     current.split('\n').joinToString("\n") { line ->
-                        val stripped = line.removePrefix("- ").removePrefix("* ")
-                        "- $stripped"
+                        "- ${stripListPrefix(line)}"
                     }
                 }
             }
@@ -203,8 +202,7 @@ class PadDocumentTabFragment(
                     "1. List item"
                 } else {
                     current.split('\n').mapIndexed { idx, line ->
-                        val stripped = line.replace(Regex("""^\d+\.\s+"""), "")
-                        "${idx + 1}. $stripped"
+                        "${idx + 1}. ${stripListPrefix(line)}"
                     }.joinToString("\n")
                 }
             }
@@ -285,6 +283,9 @@ class PadDocumentTabFragment(
         lines[0] = "$prefix$firstCleaned"
         return lines.joinToString("\n")
     }
+
+    private fun stripListPrefix(line: String): String =
+        line.replace(Regex("""^(?:[-*]|\d+\.)\s+"""), "")
 
     private fun rebuildSpellCheckBar() {
         spellCheckBar.clearChildren()

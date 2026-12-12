@@ -65,6 +65,9 @@ class CodeEditorRegexFragment(
     var lastRegexError: String? = null
         private set
 
+    private var suppressEditorTextChanged: Boolean = false
+    private var initialRegexEvaluated: Boolean = false
+
     // Top Toolbar Controls
     val topToolbar: Toolbar = Toolbar()
 
@@ -146,7 +149,7 @@ class CodeEditorRegexFragment(
     }
 
     val codeEditor: IdeCodeEditor = IdeCodeEditor(
-        initialText = CodeSnippetPreset.BUILT_IN_PRESETS.first().code,
+        initialText = "",
         language = CodeLanguage.KOTLIN,
         theme = CodeEditorTheme.DARK_IDE,
         width = 620,
@@ -180,6 +183,13 @@ class CodeEditorRegexFragment(
         id = "input-regex-pattern"
     }
 
+    val globalCheckBox: CheckBox = CheckBox(
+        label = "Global (g)",
+        checked = true
+    ).apply {
+        id = "check-global"
+    }
+
     val ignoreCaseCheckBox: CheckBox = CheckBox(
         label = "Ignore Case (i)",
         checked = false
@@ -192,6 +202,13 @@ class CodeEditorRegexFragment(
         checked = true
     ).apply {
         id = "check-multiline"
+    }
+
+    val dotAllCheckBox: CheckBox = CheckBox(
+        label = "DotAll (s)",
+        checked = false
+    ).apply {
+        id = "check-dotall"
     }
 
     val runRegexButton: Button = Button(
@@ -241,7 +258,9 @@ class CodeEditorRegexFragment(
 
     override fun onCreate(savedState: FragmentBundle?) {
         super.onCreate(savedState)
-        evaluateRegex()
+        if (!initialRegexEvaluated) {
+            evaluateRegex()
+        }
     }
 
     private fun initializeSnippetLibrary() {
@@ -321,8 +340,10 @@ class CodeEditorRegexFragment(
         val flagsRow = HStack(gap = SpacingScale.S2).apply {
             bootstrap.flexWrap = FlexWrap.WRAP
         }
+        flagsRow.addChild(globalCheckBox)
         flagsRow.addChild(ignoreCaseCheckBox)
         flagsRow.addChild(multilineCheckBox)
+        flagsRow.addChild(dotAllCheckBox)
         flagsRow.addChild(matchCountBadge)
         regexFormStack.addChild(flagsRow)
 
@@ -404,13 +425,22 @@ class CodeEditorRegexFragment(
                 loadPresetById(entry.id)
             }
         }
+        bufferTabContainer.onTabCloseRequested = { entry ->
+            closeBufferTab(entry.id)
+        }
 
         codeEditor.setOnTextChanged {
-            updateLineCountBadge()
-            evaluateRegex()
+            if (!suppressEditorTextChanged) {
+                updateLineCountBadge()
+                evaluateRegex()
+            }
         }
 
         regexPatternInput.onValueChanged = {
+            evaluateRegex()
+        }
+
+        globalCheckBox.onCheckedChanged = {
             evaluateRegex()
         }
 
@@ -419,6 +449,10 @@ class CodeEditorRegexFragment(
         }
 
         multilineCheckBox.onCheckedChanged = {
+            evaluateRegex()
+        }
+
+        dotAllCheckBox.onCheckedChanged = {
             evaluateRegex()
         }
 
@@ -456,9 +490,16 @@ class CodeEditorRegexFragment(
      * Replaces the code buffer text in [codeEditor] and immediately re-evaluates the active regex pattern.
      */
     fun setBufferText(newCode: String) {
-        codeEditor.setText(newCode)
-        updateLineCountBadge()
-        evaluateRegex()
+        codeEditor.batchUpdate {
+            suppressEditorTextChanged = true
+            try {
+                codeEditor.setText(newCode)
+            } finally {
+                suppressEditorTextChanged = false
+            }
+            updateLineCountBadge()
+            evaluateRegex()
+        }
     }
 
     /**
@@ -489,14 +530,21 @@ class CodeEditorRegexFragment(
             it.name.equals(preset.language, ignoreCase = true)
         } ?: CodeLanguage.KOTLIN
 
-        codeEditor.language = resolvedLanguage
         languageSelect.selectedValue = resolvedLanguage.name
         activeLanguageBadge.text = resolvedLanguage.displayName
-
-        codeEditor.setText(preset.code)
         regexPatternInput.value = preset.defaultRegex
-        updateLineCountBadge()
-        evaluateRegex()
+
+        codeEditor.batchUpdate {
+            codeEditor.language = resolvedLanguage
+            suppressEditorTextChanged = true
+            try {
+                codeEditor.setText(preset.code)
+            } finally {
+                suppressEditorTextChanged = false
+            }
+            updateLineCountBadge()
+            evaluateRegex()
+        }
         statusMessageLabel.text = "Loaded snippet '${preset.title}' (${resolvedLanguage.displayName})."
         return preset
     }
@@ -506,6 +554,7 @@ class CodeEditorRegexFragment(
      * updates [matchCountBadge], populates [captureGroupsTable], and highlights matches via [IdeCodeEditor.setDiagnostics].
      */
     fun evaluateRegex(): List<RegexMatchRecord> {
+        initialRegexEvaluated = true
         val patternText = regexPatternInput.value
         val sourceText = codeEditor.getText()
         updateLineCountBadge()
@@ -529,9 +578,14 @@ class CodeEditorRegexFragment(
         if (multilineCheckBox.isChecked) {
             options.add(RegexOption.MULTILINE)
         }
+        val effectivePattern = if (dotAllCheckBox.isChecked) {
+            transformPatternForDotAll(patternText)
+        } else {
+            patternText
+        }
 
         val compiledRegex = try {
-            Regex(patternText, options)
+            Regex(effectivePattern, options)
         } catch (ex: Throwable) {
             lastRegexMatches = emptyList()
             lastRegexError = ex.message ?: "Invalid regular expression"
@@ -540,7 +594,17 @@ class CodeEditorRegexFragment(
             regexStatusLabel.text = "Regex syntax error: $lastRegexError"
             captureGroupsTable.setRows(emptyList())
             matchesListStack.clearChildren()
-            codeEditor.setDiagnostics(emptyList())
+            val errorEndCol = sourceText.lineSequence().firstOrNull()?.length?.coerceAtLeast(1) ?: 1
+            codeEditor.setDiagnostics(
+                listOf(
+                    CodeDiagnostic(
+                        range = TextRange(CursorPosition(0, 0), CursorPosition(0, errorEndCol)),
+                        message = "Regex syntax error: $lastRegexError",
+                        severity = CodeDiagnosticSeverity.ERROR,
+                        code = "REGEX_SYNTAX_ERROR"
+                    )
+                )
+            )
             statusMessageLabel.text = "Regex error: $lastRegexError"
             return emptyList()
         }
@@ -549,7 +613,11 @@ class CodeEditorRegexFragment(
         val records = mutableListOf<RegexMatchRecord>()
         val diagnostics = mutableListOf<CodeDiagnostic>()
 
-        val allMatches = compiledRegex.findAll(sourceText).toList()
+        val allMatches = if (globalCheckBox.isChecked) {
+            compiledRegex.findAll(sourceText).toList()
+        } else {
+            listOfNotNull(compiledRegex.find(sourceText))
+        }
         for ((index, match) in allMatches.withIndex()) {
             val startOffset = match.range.first
             val endOffsetExclusive = (match.range.last + 1).coerceAtLeast(startOffset)
@@ -676,6 +744,53 @@ class CodeEditorRegexFragment(
      */
     fun loadSavedSnippetFromStore(snippetId: String): CodeSnippetPreset? =
         getPreferenceStore().get<CodeSnippetPreset>("$KEY_SNIPPET_PREFIX$snippetId")
+
+    /**
+     * Closes a closeable buffer tab by [tabId] and switches back to an available remaining tab.
+     */
+    fun closeBufferTab(tabId: String): Boolean {
+        if (bufferTabContainer.entries.size <= 1) return false
+        val isBuiltIn = CodeSnippetPreset.BUILT_IN_PRESETS.any { it.id == tabId }
+        if (isBuiltIn) return false
+        val removed = bufferTabContainer.removeTab(tabId)
+        if (!removed) return false
+        tabContentHosts.remove(tabId)
+        snippetRegistry.remove(tabId)
+        rebuildPresetSelectorOptions()
+        if (activeSnippetId == tabId) {
+            val fallbackId = bufferTabContainer.entries.firstOrNull()?.id
+                ?: CodeSnippetPreset.BUILT_IN_PRESETS.first().id
+            loadPresetById(fallbackId)
+        }
+        statusMessageLabel.text = "Closed buffer tab '$tabId'."
+        return true
+    }
+
+    private fun transformPatternForDotAll(pattern: String): String {
+        val sb = StringBuilder(pattern.length + 16)
+        var escaped = false
+        var inCharClass = false
+        for (ch in pattern) {
+            if (escaped) {
+                sb.append(ch)
+                escaped = false
+            } else if (ch == '\\') {
+                sb.append(ch)
+                escaped = true
+            } else if (ch == '[' && !inCharClass) {
+                sb.append(ch)
+                inCharClass = true
+            } else if (ch == ']' && inCharClass) {
+                sb.append(ch)
+                inCharClass = false
+            } else if (ch == '.' && !inCharClass) {
+                sb.append("[\\s\\S]")
+            } else {
+                sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
 
     private fun updateLineCountBadge() {
         lineCountBadge.text = "${codeEditor.document.lineCount} lines"

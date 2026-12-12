@@ -1,6 +1,6 @@
 # Abyssal Crypt — UI Dungeon Crawler (`examples/games/ui-dungeon-crawler`)
 
-A complete turn-based roguelike dungeon crawler built directly with **GenericUI** components, `:extensions:game:engine`, and `:extensions:game:gamepad` across **all 9 GenericUI target backends** (`windows`, `macos`, `gtk`, `kde`, `swing`, `android`, `ios`, `ipados`, and `web`).
+A complete turn-based roguelike dungeon crawler built directly with **GenericUI** components, `:extensions:game:engine`, and `:extensions:game:gamepad` across **all 10 GenericUI target backends** (`windows`, `macos`, `gtk`, `kde`, `swing`, `curses`, `android`, `ios`, `ipados`, and `web`).
 
 ---
 
@@ -12,7 +12,7 @@ A complete turn-based roguelike dungeon crawler built directly with **GenericUI*
   - Dynamically renders hardware-accurate prompts via `GamepadFrameSnapshot.resolveButtonLabel(...)` across **Xbox** (`A/B/X/Y/LB/RB`), **PlayStation DualSense** (`Cross/Circle/Square/Triangle/L1/R1`), and **Nintendo Switch Pro** (positional `B/A/Y/X/L/R`).
   - Fires tailored controller feedback on strikes, traps, healing, and floor descent: `setRumble`, DualSense `ContinuousResistance` / `SectionResistance` adaptive triggers & health-reactive lightbar RGB, Switch Pro `SwitchHdRumbleCommand` + player/home LED patterns, and Xbox `XboxImpulseRumbleCommand`.
 - **Zero-Config & Custom `GamepadUiNavigator` (`DefaultSpatialGamepadUiNavigationStrategy` & `DungeonFocusNavigationStrategy`)**:
-  - Toggle live between GenericUI's built-in spatial `DefaultSpatialGamepadUiNavigationStrategy` and the custom reimplemented `DungeonFocusNavigationStrategy` (adding `.dungeon-gamepad-focus` CSS ring styling, ring-wrap fallback, shoulder-button zone jumping, `X`-to-inspect, and pause cancel handling).
+  - Toggle live between GenericUI's built-in spatial `DefaultSpatialGamepadUiNavigationStrategy` and the custom `DungeonFocusNavigationStrategy` (adding `.dungeon-gamepad-focus` CSS ring styling, ring-wrap fallback, shoulder-button zone jumping, `X`-to-inspect, and pause cancel handling).
 - **Six-Axis Gyro Aim Cursor Toggle**:
   - Enables six-axis `motion.gyroRadPerSecY/X` + Right Stick steering of an inspection cursor across the `11×9` crypt grid.
 
@@ -45,26 +45,49 @@ examples/games/ui-dungeon-crawler/
     │       └── styles.scss
     └── commonTest/
         └── kotlin/com/nexustools/genericui/examples/dungeoncrawler/
-            └── DungeonCrawlerJestTest.kt
+            └── DungeonCrawlerJestTest.kt   # 7-pillar JestElectricRunner test suite (7 tests)
 ```
 
 ---
 
-## Building & Testing
+## Running `JestElectricRunner` Tests
 
 From `examples/games/ui-dungeon-crawler`, invoke the root Gradle wrapper (`../../../gradlew`):
 
 ```bash
-# Run multiplatform tests & UI verification
-../../../gradlew jvmTest
-../../../gradlew macosArm64Test
+# Run all host-runnable JestElectricRunner targets
+../../../gradlew jestElectricRunner
 
-# Run development builds across all 9 backends
+# Desktop JVM (Swing) & Windows Native (with live visual mode toggle)
+../../../gradlew jestElectricRunnerSwing
+../../../gradlew jestElectricRunnerWindowsX64 -PvisualOnWindows=false
+
+# Mobile Android (Robolectric Sandbox) & Web (Swing Alien+NJS WebView: JS-IR + WasmJS)
+../../../gradlew jestElectricRunnerAndroid
+../../../gradlew jestElectricRunnerWebJs
+../../../gradlew jestElectricRunnerWebWasmJs
+../../../gradlew jestElectricRunnerWeb
+
+# macOS, Linux (GTK/KDE), Curses Terminal, & iOS/iPadOS
+../../../gradlew jestElectricRunnerMacosArm64
+../../../gradlew jestElectricRunnerLinuxGtkX64
+../../../gradlew jestElectricRunnerLinuxKdeX64
+../../../gradlew jestElectricRunnerCurses
+../../../gradlew jestElectricRunnerIosSimulatorArm64
+```
+
+---
+
+## Building & Running Across All 10 Backends
+
+```bash
+../../../gradlew printGenericUiConfig
 ../../../gradlew developmentWindows
 ../../../gradlew developmentMac
 ../../../gradlew developmentLinuxGtk
 ../../../gradlew developmentLinuxKde
 ../../../gradlew developmentSwing
+../../../gradlew developmentCurses
 ../../../gradlew developmentAndroid
 ../../../gradlew developmentIos
 ../../../gradlew developmentIpados

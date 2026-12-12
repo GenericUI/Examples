@@ -75,6 +75,18 @@ class VirtualizedDataExplorerFragment(
         private set
 
     private var activeWindow: LazyViewportWindow = LazyViewportWindow.EMPTY
+    private var isResettingFilter: Boolean = false
+    private var hasBuiltInitialViews: Boolean = false
+    private var lazyGridDirty: Boolean = true
+    private var treeViewDirty: Boolean = true
+    private var cachedTreeRoots: List<TreeNode<DatasetRecord>> = emptyList()
+
+    private class CategoryBucket {
+        var count: Int = 0
+        var latencySum: Long = 0L
+        var healthyCount: Int = 0
+        val samples = mutableListOf<DatasetRecord>()
+    }
 
     val modeListButton: Button = Button("List View", BootstrapType.PRIMARY, BootstrapSize.SM).apply {
         id = "btn-mode-list"
@@ -117,7 +129,9 @@ class VirtualizedDataExplorerFragment(
         id = "input-filter"
         style.width = CssLength.px(330)
         onValueChanged = { query ->
-            applyFilter(query = query, category = selectedCategory)
+            if (!isResettingFilter) {
+                applyFilter(query = query, category = selectedCategory)
+            }
         }
     }
 
@@ -135,7 +149,9 @@ class VirtualizedDataExplorerFragment(
         id = "select-category"
         style.width = CssLength.px(148)
         onSelectionChanged = { category ->
-            applyFilter(query = filterQuery, category = category)
+            if (!isResettingFilter) {
+                applyFilter(query = filterQuery, category = category)
+            }
         }
     }
 
@@ -143,8 +159,13 @@ class VirtualizedDataExplorerFragment(
         id = "btn-clear-filter"
         style.width = CssLength.px(104)
         onClick = {
-            filterTextField.value = ""
-            categorySelect.selectedValue = CATEGORY_ALL
+            isResettingFilter = true
+            try {
+                filterTextField.value = ""
+                categorySelect.selectedValue = CATEGORY_ALL
+            } finally {
+                isResettingFilter = false
+            }
             applyFilter(query = "", category = CATEGORY_ALL)
         }
     }
@@ -224,6 +245,7 @@ class VirtualizedDataExplorerFragment(
         overscanItems = 3
     ).apply {
         id = "explorer-lazy-list"
+        style.height = CssLength.px(500)
     }
 
     val lazyGrid: LazyGrid = LazyGrid(
@@ -233,6 +255,7 @@ class VirtualizedDataExplorerFragment(
     ).apply {
         id = "explorer-lazy-grid"
         minColumnWidthPx = 220
+        style.height = CssLength.px(500)
         isVisible = false
     }
 
@@ -241,6 +264,7 @@ class VirtualizedDataExplorerFragment(
         overscanRows = 4
     ).apply {
         id = "explorer-tree-view"
+        style.height = CssLength.px(500)
         isVisible = false
         onNodeSelected = { node ->
             node.data?.let { selectRecord(it) }
@@ -397,6 +421,9 @@ class VirtualizedDataExplorerFragment(
         rootStack.addChild(workspaceSplit)
         addChild(rootStack)
 
+        lazyList.onViewportChanged(0f, 500f)
+        lazyGrid.onViewportChanged(0f, 500f)
+        treeView.onViewportChanged(0f, 500f)
         rebuildVirtualizedDataViews()
     }
 
@@ -414,6 +441,11 @@ class VirtualizedDataExplorerFragment(
         modeGridButton.bootstrap.type = if (mode == ExplorerViewMode.GRID) BootstrapType.PRIMARY else BootstrapType.SECONDARY
         modeTreeButton.bootstrap.type = if (mode == ExplorerViewMode.TREE) BootstrapType.PRIMARY else BootstrapType.SECONDARY
         activeModeBadge.text = "Mode: ${mode.name}"
+        if (mode == ExplorerViewMode.GRID && lazyGridDirty) {
+            syncLazyGridItems()
+        } else if (mode == ExplorerViewMode.TREE && treeViewDirty) {
+            syncTreeViewNodes()
+        }
 
         activeWindow = when (mode) {
             ExplorerViewMode.LIST -> lazyList.onViewportChanged(lazyList.scrollOffsetPx, lazyList.viewportExtentPx)
@@ -427,18 +459,32 @@ class VirtualizedDataExplorerFragment(
      * Filters the 10,000-record dataset by [query] and [category] and refreshes the active virtualized view.
      */
     fun applyFilter(query: String, category: String = selectedCategory) {
-        filterQuery = query.trim()
-        selectedCategory = category.ifBlank { CATEGORY_ALL }
+        val nextQuery = query.trim()
+        val nextCategory = category.ifBlank { CATEGORY_ALL }
+        if (hasBuiltInitialViews && nextQuery == filterQuery && nextCategory == selectedCategory) {
+            return
+        }
+        filterQuery = nextQuery
+        selectedCategory = nextCategory
 
-        filteredRecords = allRecords.filter { record ->
-            val matchesCategory = selectedCategory.equals(CATEGORY_ALL, ignoreCase = true) ||
-                record.category.equals(selectedCategory, ignoreCase = true)
-            val matchesQuery = filterQuery.isEmpty() ||
+        val isAllCategories = selectedCategory.equals(CATEGORY_ALL, ignoreCase = true)
+        val hasQuery = filterQuery.isNotEmpty()
+        val idDigits = if (hasQuery && filterQuery[0] == '#') filterQuery.substring(1) else filterQuery
+        val canMatchId = hasQuery && idDigits.isNotEmpty() && idDigits.all { it in '0'..'9' }
+
+        filteredRecords = if (isAllCategories && !hasQuery) {
+            allRecords
+        } else {
+            allRecords.filter { record ->
+                if (!isAllCategories && !record.category.equals(selectedCategory, ignoreCase = true)) {
+                    return@filter false
+                }
+                if (!hasQuery) return@filter true
                 record.title.contains(filterQuery, ignoreCase = true) ||
-                record.category.contains(filterQuery, ignoreCase = true) ||
-                record.status.contains(filterQuery, ignoreCase = true) ||
-                "#${record.id}".contains(filterQuery, ignoreCase = true)
-            matchesCategory && matchesQuery
+                    record.category.contains(filterQuery, ignoreCase = true) ||
+                    record.status.contains(filterQuery, ignoreCase = true) ||
+                    (canMatchId && "#${record.id}".contains(filterQuery, ignoreCase = true))
+            }
         }
 
         rebuildVirtualizedDataViews()
@@ -502,6 +548,25 @@ class VirtualizedDataExplorerFragment(
 
     fun getActiveViewportWindow(): LazyViewportWindow = activeWindow
 
+    private fun syncLazyGridItems() {
+        lazyGridDirty = false
+        lazyGrid.setItems(
+            count = filteredRecords.size,
+            onLoadItem = { index ->
+                totalLoadEvents++
+                buildGridCellComponent(index, filteredRecords[index])
+            },
+            onUnloadItem = { _, _ ->
+                totalUnloadEvents++
+            }
+        )
+    }
+
+    private fun syncTreeViewNodes() {
+        treeViewDirty = false
+        treeView.setRootNodes(cachedTreeRoots)
+    }
+
     private fun rebuildVirtualizedDataViews() {
         lazyList.setItems(
             count = filteredRecords.size,
@@ -514,25 +579,32 @@ class VirtualizedDataExplorerFragment(
             }
         )
 
-        lazyGrid.setItems(
-            count = filteredRecords.size,
-            onLoadItem = { index ->
-                totalLoadEvents++
-                buildGridCellComponent(index, filteredRecords[index])
-            },
-            onUnloadItem = { _, _ ->
-                totalUnloadEvents++
-            }
-        )
+        if (activeMode == ExplorerViewMode.GRID) {
+            syncLazyGridItems()
+        } else {
+            lazyGridDirty = true
+        }
 
-        val categoryGroups = filteredRecords.groupBy { it.category }
-        val roots = categoryGroups.entries.map { (catName, recordsInCat) ->
+        val categoryBuckets = linkedMapOf<String, CategoryBucket>()
+        for (rec in filteredRecords) {
+            val bucket = categoryBuckets.getOrPut(rec.category) { CategoryBucket() }
+            bucket.count++
+            bucket.latencySum += rec.latencyMs.toLong()
+            if (rec.status == "HEALTHY" || rec.status == "SYNCING") {
+                bucket.healthyCount++
+            }
+            if (bucket.samples.size < 4) {
+                bucket.samples.add(rec)
+            }
+        }
+
+        cachedTreeRoots = categoryBuckets.entries.map { (catName, bucket) ->
             TreeNode(
                 id = "node-category-$catName",
-                label = "$catName (${recordsInCat.size} items)",
-                data = recordsInCat.firstOrNull(),
+                label = "$catName (${bucket.count} items)",
+                data = bucket.samples.firstOrNull(),
                 isExpanded = true,
-                children = recordsInCat.take(4).map { rec ->
+                children = bucket.samples.map { rec ->
                     TreeNode(
                         id = "node-record-${rec.id}",
                         label = "#${rec.id} ${rec.title} [${rec.latencyMs}ms - ${rec.status}]",
@@ -541,17 +613,22 @@ class VirtualizedDataExplorerFragment(
                 }.toMutableList()
             )
         }
-        treeView.setRootNodes(roots)
+        if (activeMode == ExplorerViewMode.TREE) {
+            syncTreeViewNodes()
+        } else {
+            treeViewDirty = true
+        }
 
         val deptRoots = CATEGORIES.mapNotNull { catName ->
-            val recordsInCat = categoryGroups[catName] ?: emptyList()
-            if (recordsInCat.isEmpty() && selectedCategory != CATEGORY_ALL) return@mapNotNull null
+            val bucket = categoryBuckets[catName]
+            val count = bucket?.count ?: 0
+            if (count == 0 && selectedCategory != CATEGORY_ALL) return@mapNotNull null
             TreeNode(
                 id = "dept-category-$catName",
-                label = "$catName (${recordsInCat.size})",
-                data = recordsInCat.firstOrNull(),
+                label = "$catName ($count)",
+                data = bucket?.samples?.firstOrNull(),
                 isExpanded = true,
-                children = recordsInCat.take(3).map { rec ->
+                children = (bucket?.samples?.take(3) ?: emptyList()).map { rec ->
                     TreeNode(
                         id = "dept-node-${rec.id}",
                         label = "#${rec.id} ${rec.title} (${rec.latencyMs}ms)",
@@ -563,23 +640,25 @@ class VirtualizedDataExplorerFragment(
         departmentTreeView.setRootNodes(deptRoots)
         departmentCountLabel.text = "${deptRoots.size} Depts | ${filteredRecords.size} Active Nodes"
 
-        rebuildDepartmentSummaryTable(categoryGroups)
+        rebuildDepartmentSummaryTable(categoryBuckets)
 
         activeWindow = when (activeMode) {
-            ExplorerViewMode.LIST -> lazyList.onViewportChanged(0f, lazyList.viewportExtentPx)
-            ExplorerViewMode.GRID -> lazyGrid.onViewportChanged(0f, lazyGrid.viewportHeightPx)
+            ExplorerViewMode.LIST -> lazyList.activeViewportWindow
+            ExplorerViewMode.GRID -> lazyGrid.activeViewportWindow
             ExplorerViewMode.TREE -> treeView.onViewportChanged(0f, treeView.viewportHeightPx)
         }
         updateTelemetryBadges()
+        hasBuiltInitialViews = true
     }
 
-    private fun rebuildDepartmentSummaryTable(categoryGroups: Map<String, List<DatasetRecord>>) {
+    private fun rebuildDepartmentSummaryTable(categoryBuckets: Map<String, CategoryBucket>) {
         val rows = mutableListOf<TableRow>()
         for (cat in CATEGORIES) {
-            val list = categoryGroups[cat].orEmpty()
-            val avgLatency = if (list.isNotEmpty()) list.sumOf { it.latencyMs } / list.size else 0
-            val healthyPct = if (list.isNotEmpty()) {
-                ((list.count { it.status == "HEALTHY" || it.status == "SYNCING" } * 100.0) / list.size).roundToInt()
+            val bucket = categoryBuckets[cat]
+            val count = bucket?.count ?: 0
+            val avgLatency = if (count > 0 && bucket != null) (bucket.latencySum / count).toInt() else 0
+            val healthyPct = if (count > 0 && bucket != null) {
+                ((bucket.healthyCount * 100.0) / count).roundToInt()
             } else {
                 100
             }
@@ -588,7 +667,7 @@ class VirtualizedDataExplorerFragment(
                     id = "dept-row-$cat",
                     cells = listOf(
                         TableCell(cat),
-                        TableCell(list.size.toString()),
+                        TableCell(count.toString()),
                         TableCell("${avgLatency}ms"),
                         TableCell("$healthyPct%")
                     )

@@ -801,7 +801,7 @@ class GenericUIPadFragment(
         for (child in desktopTabStripContainer.children) {
             if (child === newTabButton) {
                 newTabButton.type = BootstrapType.SECONDARY
-                newTabButton.widthPx = 34
+                newTabButton.style.width = CssLength.px(34)
             } else if (child is FlexBox) {
                 val isActive = child.hasClass("active")
                 val selectBtn = child.children.getOrNull(0) as? Button
@@ -809,19 +809,19 @@ class GenericUIPadFragment(
                 val selectW = if (selectBtn != null) {
                     selectBtn.type = if (isActive) BootstrapType.PRIMARY else BootstrapType.DARK
                     val w = (selectBtn.text.length * 6 + 28).coerceAtLeast(60)
-                    selectBtn.widthPx = w
+                    selectBtn.style.width = CssLength.px(w)
                     w
                 } else {
                     84
                 }
                 val closeW = if (closeBtn != null) {
                     closeBtn.type = if (isActive) BootstrapType.PRIMARY else BootstrapType.DARK
-                    closeBtn.widthPx = 28
+                    closeBtn.style.width = CssLength.px(28)
                     36
                 } else {
                     0
                 }
-                child.widthPx = selectW + closeW
+                child.style.width = CssLength.px(selectW + closeW)
             }
         }
     }
@@ -830,7 +830,7 @@ class GenericUIPadFragment(
         var totalH = 76
         if (findReplaceBar.isVisible) totalH += 40
         if (settingsPanel.isVisible) totalH += 40
-        headerSlotContainer.heightPx = totalH
+        headerSlotContainer.style.height = CssLength.px(totalH)
     }
 
     private fun syncStatusBarFromActiveDocument() {

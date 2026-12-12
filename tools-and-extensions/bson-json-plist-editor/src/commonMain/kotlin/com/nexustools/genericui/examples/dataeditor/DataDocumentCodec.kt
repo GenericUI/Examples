@@ -77,7 +77,8 @@ object DataDocumentCodec {
             }
             if (decoded != null) return decoded
         }
-        return BinaryJson.decodeValue(ByteBuffer.wrap(bytes))
+        return BinaryJson.decodeAnyOrNull(bytes)
+            ?: throw IllegalArgumentException("Invalid or corrupted BinaryJson payload (${bytes.size} bytes).")
     }
 
     /**
@@ -110,13 +111,15 @@ object DataDocumentCodec {
      * Decodes Apple [BinaryPlist] (`bplist00`) bytes into a [BinaryValue] tree.
      */
     fun decodeBinaryPlist(bytes: ByteArray): BinaryValue =
-        BinaryPlist.decodeValue(ByteBuffer.wrap(bytes))
+        BinaryPlist.decodeValueOrNull(bytes)
+            ?: throw IllegalArgumentException("Invalid or corrupted BinaryPlist (bplist00) payload (${bytes.size} bytes).")
 
     /**
      * Decodes Apple [BinaryPlist] (`bplist00`) from a [ReadableByteBuffer].
      */
     suspend fun decodeBinaryPlist(readable: ReadableByteBuffer): BinaryValue =
-        BinaryPlist.decodeValue(readable.readAllBuffer())
+        BinaryPlist.decodeValueOrNull(readable.readAllBuffer())
+            ?: throw IllegalArgumentException("Invalid or corrupted BinaryPlist (bplist00) stream.")
 
     /**
      * Encodes [element] into the specified target [format].

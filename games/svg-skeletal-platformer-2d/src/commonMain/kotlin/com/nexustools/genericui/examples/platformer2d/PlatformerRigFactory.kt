@@ -141,8 +141,10 @@ object PlatformerRigFactory {
         return SkeletalAnimationClip2D("Idle", durationSeconds, AnimationWrapMode.LOOP, tracks)
     }
 
-    fun createRunClip(durationSeconds: Float = 0.55f): SkeletalAnimationClip2D =
-        HumanoidSkeleton2DFactory.createWalkClip(durationSeconds)
+    fun createRunClip(durationSeconds: Float = 0.55f): SkeletalAnimationClip2D {
+        val walk = HumanoidSkeleton2DFactory.createWalkClip(durationSeconds)
+        return SkeletalAnimationClip2D("Run", walk.durationSeconds, walk.wrapMode, walk.tracks)
+    }
 
     fun createJumpClip(durationSeconds: Float = 0.6f): SkeletalAnimationClip2D {
         val halfPi = (PI * 0.5).toFloat()

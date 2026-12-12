@@ -1,5 +1,5 @@
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
     id("com.nexustools.knode.jest")
 }
@@ -21,6 +21,15 @@ genericui {
     }
     theme {
         color = "#1F2937"
+    }
+    httpCache {
+        enabled = true
+        subdirectory = "http"
+        maxTotalBytes = 128L * 1024L * 1024L
+        maxEntryBytes = 16L * 1024L * 1024L
+        maxEntries = 2048
+        staleWhileRevalidate = true
+        staleIfError = true
     }
     application {
         baseName = "GenericUIBrowser"
@@ -52,13 +61,40 @@ genericui {
         all()
     }
     extensions {
-        webView()
+        webView {
+            enableMedia = true
+            enableWebGL = true
+            enableWebSockets = true
+            enableNotifications = true
+            enableGamepad = true
+            enableText2Speech = true
+            enableServiceWorker = true
+            enablePushNotifications = true
+            enableLocation = true
+            enableBluetooth = true
+            enableUsb = true
+            enableMediaCapture = true
+            enableSpeech2Text = true
+            enableWebRtc = true
+            enableXr = true
+            enableWebAuthn = true
+            enablePayments = true
+            enableSvg = true
+            enableGpuProcess = true
+            httpCacheEnabled = true
+            httpCacheSubdirectory = "webview-http"
+            httpCacheMaxTotalBytes = 512L * 1024L * 1024L
+            httpCacheMaxEntryBytes = 64L * 1024L * 1024L
+            httpCacheMaxEntries = 4096
+        }
         webViewDevTools()
         wysiwyg()
     }
     testing {
         enabled = true
         visualOnWindows = true
+        testTimeoutSeconds = 300L
+        perTestTimeoutMs = 60_000L
     }
     styles {
         compileSass = true

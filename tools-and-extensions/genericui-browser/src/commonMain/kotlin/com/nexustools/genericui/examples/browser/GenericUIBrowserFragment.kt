@@ -37,14 +37,23 @@ import com.nexustools.genericui.enums.bootstrap.JustifyContent
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
 import com.nexustools.genericui.enums.css.CssBorderStyle
 import com.nexustools.genericui.enums.ui.ThemeMode
+import com.nexustools.genericui.ext.webview.WebViewHttpCacheConfig
 import com.nexustools.genericui.ext.wysiwyg.WysiwygEditMode
 import com.nexustools.genericui.ext.wysiwyg.WysiwygField
 import com.nexustools.genericui.ext.wysiwyg.WysiwygFocusStyleMode
+import com.nexustools.genericui.image.cache.ImageCacheManager
+import com.nexustools.genericui.net.GenericUiHttpClient
 import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.style.css.CssEdgeLengths
 import com.nexustools.genericui.style.css.CssLength
+import com.nexustools.genericui.util.CacheDirectory
 import com.nexustools.knode.codecs.ReadableByteBuffer
 import com.nexustools.knode.codecs.WritableByteBuffer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Multi-tab Desktop and Mobile web browser extending [TabbedFragment] with
@@ -87,6 +96,7 @@ class GenericUIBrowserFragment(
     private var lastBookmarksBarVisible: Boolean? = null
     private var lastStageEmptyVisible: Boolean? = null
     private val urlSyntaxStyler: ChromiumUrlSyntaxStyler = ChromiumUrlSyntaxStyler { explicitThemeOverride }
+    private val cacheClearScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val browserThemeChangeListener: (ThemeMode) -> Unit = {
         syncBrowserThemeVisuals()
     }
@@ -152,6 +162,7 @@ class GenericUIBrowserFragment(
     val navLeadingGroup: HStack = HStack(gapPx = 4).apply {
         bootstrap.alignItems = AlignItems.CENTER
         addClass("browser-toolbar-group")
+        style.flexShrink = 0f
     }
     val omniboxGroup: HStack = HStack(gapPx = 6).apply {
         bootstrap.alignItems = AlignItems.CENTER
@@ -164,6 +175,7 @@ class GenericUIBrowserFragment(
     val navTrailingGroup: HStack = HStack(gapPx = 4).apply {
         bootstrap.alignItems = AlignItems.CENTER
         addClass("browser-toolbar-group")
+        style.flexShrink = 0f
     }
     val navBackButton: StyledButton = StyledButton("←", type = null, size = BootstrapSize.SM).apply {
         id = "browser-nav-back"
@@ -481,6 +493,7 @@ class GenericUIBrowserFragment(
     }
 
     override fun onDestroy() {
+        cacheClearScope.cancel()
         observedBrowserThemeApp?.removeThemeChangeListener(browserThemeChangeListener)
         observedBrowserThemeApp = null
         super.onDestroy()
@@ -1076,6 +1089,16 @@ class GenericUIBrowserFragment(
                     clearHistory()
                 }
             )
+            .addItem(
+                MenuItem(
+                    label = "Clear browsing cache",
+                    shortcutText = null
+                ) {
+                    cacheClearScope.launch {
+                        clearBrowsingCache()
+                    }
+                }
+            )
         browserOverflowMenu.addSubmenu(historyMenu)
 
         val currentThemeMode = explicitThemeOverride
@@ -1340,6 +1363,27 @@ class GenericUIBrowserFragment(
      */
     fun clearHistory() {
         _globalHistory.clear()
+    }
+
+    /**
+     * Clears the persistent HTTP cache across all open [WebView] tabs as well as [ImageCacheManager]
+     * and [GenericUiHttpClient].
+     */
+    suspend fun clearBrowsingCache() {
+        var clearedAnyWebView = false
+        for (tabSpec in tabs) {
+            val page = getTabFragment(tabSpec.tabId) as? BrowserTabPageFragment ?: continue
+            clearedAnyWebView = true
+            page.webView.clearHttpCache()
+        }
+        if (!clearedAnyWebView && !ImageCacheManager.isWebBrowserManaged) {
+            CacheDirectory(
+                appName = GenericUI.applicationName.ifBlank { "genericui-webview" },
+                subdirectory = WebViewHttpCacheConfig.DEFAULT_SUBDIRECTORY
+            ).clear()
+        }
+        ImageCacheManager.clearCacheAsync()
+        GenericUiHttpClient.clearCache()
     }
 
     /**

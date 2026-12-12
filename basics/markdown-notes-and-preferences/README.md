@@ -1,18 +1,18 @@
 # Markdown Notes & Preferences (`examples/basics/markdown-notes-and-preferences`)
 
-A two-pane Markdown note manager demonstrating structured object persistence in `PreferenceStore`, live `PreferenceChangeListener` notifications, live search filtering, `MarkdownView` rendering, and `.md` file import/export across all 9 `GenericUI` backends (desktop, Android/iOS/iPadOS mobile, and web).
+A two-pane Markdown note manager demonstrating structured object persistence in `PreferenceStore`, live `PreferenceChangeListener` notifications, live search filtering, `MarkdownView` rendering, and `.md` file import/export across all **10 `GenericUI` backends** (desktop, terminal, Android/iOS/iPadOS mobile, and web).
 
 ---
 
 ## Key `GenericUI` APIs Demonstrated
 
-- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `NotesFragment` (`@MainAppFragment`) and `NotesApp` (`@AppApplication` extending `FragmentApplication`) with `ThemeMode.AUTO` (`setThemeMode(ThemeMode.AUTO)`), `getPreferenceStore()`, and `StylesPrecompiledStyleSheet` (`addStyleSheet(...)`).
-- **`ComponentBootstrap` (`getBootstrap()`) & `ComponentStyle` (`getStyle()`)**: Uses strongly-typed `getBootstrap()` (`BootstrapType`, `BootstrapSize`, `BorderRadiusStyle`, `ShadowElevation`, `SpacingScale`, `FontWeight`) and W3C `getStyle()` (`accentColor` on `CheckBox`) with strict user-added CSS class isolation.
-- **Two-Pane Shell & Surface Components**: `SplitPane` (`Orientation.HORIZONTAL`), `Card`, `ListGroup`, and `ListGroupItem`.
-- **Form & Typography Controls**: `SearchField`, `TextField`, `TextArea`, `CheckBox`, `Badge`, `Heading`, `Text`, and `MarkdownView`.
+- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `NotesFragment` (`@MainAppFragment`) and `NotesApp` (`@AppApplication` extending `FragmentApplication`) with `ThemeMode.AUTO` (`setThemeMode(ThemeMode.AUTO)`), `getPreferenceStore()`, and `Resource.style.styles` (`addStyleSheet(...)`).
+- **`ComponentBootstrap` (`bootstrap`) & `ComponentStyle` (`style`)**: Uses strongly-typed `bootstrap` (`BootstrapType`, `BootstrapSize`, `BorderRadiusStyle`, `ShadowElevation`, `SpacingScale`, `FontWeight`) and W3C `style` (`accentColor` on `CheckBox`) with strict user-added CSS class isolation.
+- **Two-Pane Shell & Surface Components**: `SplitPane` (`Orientation.HORIZONTAL`, live `dividerPosition`), `Card`, `ScrollView`, `ListGroup`, and `ListGroupItem`.
+- **Form & Typography Controls**: `SearchField`, `TextField`, `TextArea`, `CheckBox`, `Badge`, `Heading`, `Label`, `Text`, and `MarkdownView`.
 - **Native File Browser Dialogs**: `Dialogs.openFile` and `Dialogs.saveFile` with `FileTypeFilter`.
-- **Reactive Structured Persistence**: `IFragment.getPreferenceStore()` / `PreferenceStore` (`put`, `get`, `putStringList`, `getStringList`), `PreferenceSerializable`, `PreferenceObjectCodec`, and live `PreferenceChangeListener` telemetry (`#badge-last-change`).
-- **`JestElectricRunner` Test Suite**: Full UI test coverage in `NotesJestTest.kt` using `launchApp`, `launchFragment`, `performClick`, `performTypeText`, `performClearText`, `performSetChecked`, and `expectNode`.
+- **Reactive Structured Persistence**: `IFragment.getPreferenceStore()` / `PreferenceStore` (`put`, `get`, `putStringList`, `getStringList`), `BinarySerializableObject`, `BinaryObjectCodec`, and live `PreferenceChangeListener` telemetry (`badge-last-change`).
+- **7-Pillar `JestElectricRunner` Suite**: Full UI, Markdown, `SearchField`, `SplitPane`, `PreferenceStore` corrupt-payload recovery, responsive posture, pixel-delta screenshot, and Android host verification (via internal `RoboElectricBootstrapMain` / `AndroidJestTestScopeExtensions` / `roboElectricBridge`) in [`NotesJestTest.kt`](src/commonTest/kotlin/com/nexustools/genericui/examples/notes/NotesJestTest.kt) and [`NotesAndroidRoboElectricJestTest.kt`](src/androidHostTest/kotlin/com/nexustools/genericui/examples/notes/NotesAndroidRoboElectricJestTest.kt) (bridged via `allowLegacyTestSourceSets = true`; canonical suites use `src/commonJestElectricRunner/kotlin` & `src/androidJestElectricRunner/kotlin`).
 
 ---
 
@@ -33,21 +33,25 @@ examples/basics/markdown-notes-and-preferences/
     │   └── resources/
     │       ├── icon.svg
     │       └── styles.scss
-    └── commonTest/
+    ├── commonTest/
+    │   └── kotlin/com/nexustools/genericui/examples/notes/
+    │       └── NotesJestTest.kt   # Cross-platform 7-pillar JestElectricRunner test suite
+    └── androidHostTest/
         └── kotlin/com/nexustools/genericui/examples/notes/
-            └── NotesJestTest.kt   # Cross-platform JestElectricRunner test suite
+            └── NotesAndroidRoboElectricJestTest.kt  # Android SharedPreferences & View Bitmap suite
 ```
 
 ---
 
-## Phase 4 Single-`commonMain` Configuration & Code
+## Single-`commonMain` Configuration & Code
 
 ### `build.gradle.kts`
 
 ```kotlin
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
+    id("com.nexustools.knode.jest")
 }
 
 genericui {
@@ -96,7 +100,7 @@ class NotesFragment(
 
 ---
 
-## Building & Running Across All 9 Backends
+## Building & Running Across All 10 Backends
 
 From `examples/basics/markdown-notes-and-preferences`, invoke the root Gradle wrapper (`../../../gradlew`):
 
@@ -104,12 +108,13 @@ From `examples/basics/markdown-notes-and-preferences`, invoke the root Gradle wr
 # Inspect resolved GenericUI backends, extensions, and SASS configuration
 ../../../gradlew printGenericUiConfig
 
-# Build / Run Desktop & Web targets
+# Build / Run Desktop, Terminal & Web targets
 ../../../gradlew developmentSwing
 ../../../gradlew developmentWindows
 ../../../gradlew developmentMac
 ../../../gradlew developmentLinuxGtk
 ../../../gradlew developmentLinuxKde
+../../../gradlew developmentCurses
 ../../../gradlew developmentWeb
 
 # Build Mobile targets
@@ -123,9 +128,17 @@ From `examples/basics/markdown-notes-and-preferences`, invoke the root Gradle wr
 ## Running `JestElectricRunner` Tests
 
 ```bash
-# Headless cross-platform test verification + multi-backend compilation check
-../../../gradlew jvmTest compileKotlinJs compileKotlinWasmJs compileKotlinMingwX64
+# Run all host-runnable JestElectricRunner targets
+../../../gradlew jestElectricRunner
 
-# Onscreen visual test execution on Windows
-../../../gradlew windowsVisualTest
+# Run individual backend suites (emitting JUnit XML under build/test-results/jestElectricRunner*/)
+../../../gradlew jestElectricRunnerSwing
+../../../gradlew jestElectricRunnerAndroid
+../../../gradlew jestElectricRunnerWindowsX64
+../../../gradlew jestElectricRunnerWebJs
+../../../gradlew jestElectricRunnerWebWasmJs
+
+# Toggle live onscreen Win32 visual test window on Windows
+../../../gradlew jestElectricRunnerWindowsX64 -PvisualOnWindows=true
+../../../gradlew jestElectricRunnerWindowsX64 -PvisualOnWindows=false
 ```

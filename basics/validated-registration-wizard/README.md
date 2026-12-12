@@ -1,20 +1,20 @@
 # Validated Registration Wizard (`examples/basics/validated-registration-wizard`)
 
-A multi-step developer onboarding wizard built with **GenericUI** demonstrating form controls, live per-step validation, progress tracking, and structured `RegistrationProfile` persistence via `PreferenceStore` across all 9 backends (desktop, Android/iOS/iPadOS mobile, and web).
+A multi-step developer onboarding wizard built with **GenericUI** demonstrating form controls, live per-step validation, progress tracking, and structured `RegistrationProfile` persistence via `PreferenceStore` across all **10 `GenericUI` backends** (desktop, terminal, Android/iOS/iPadOS mobile, and web).
 
 ---
 
 ## Key `GenericUI` APIs Demonstrated
 
-- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `RegistrationWizardFragment` (`@MainAppFragment`) and `RegistrationWizardApp` (`@AppApplication` extending `FragmentApplication`) with `TitleBar`, `MenuBar`, `ThemeMode.AUTO` (`setThemeMode(ThemeMode.AUTO)`), `getPreferenceStore()`, and `StylesPrecompiledStyleSheet` (`addStyleSheet(...)`).
-- **`ComponentBootstrap` (`getBootstrap()`) & `ComponentStyle` (`getStyle()`)**: Uses strongly-typed `getBootstrap()` (`BootstrapType`, `BootstrapSize`, `SpacingScale`, `BorderRadiusStyle`, `ShadowElevation`, `FontWeight`) and W3C `getStyle()` (`accentColor` on `RangeSlider` and `CheckBox`) with strict user-added CSS class isolation.
+- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `RegistrationWizardFragment` (`@MainAppFragment`) and `RegistrationWizardApp` (`@AppApplication` extending `FragmentApplication`) with `TitleBar`, `MenuBar` (`Wizard > Next Step`, `Previous Step`, `Reset Wizard`), `ThemeMode.AUTO` (`setThemeMode(ThemeMode.AUTO)`), `getPreferenceStore()`, and `Resource.style.styles` (`addStyleSheet(...)`).
+- **`ComponentBootstrap` (`bootstrap`) & `ComponentStyle` (`style`)**: Uses strongly-typed `bootstrap` (`BootstrapType`, `BootstrapSize`, `SpacingScale`, `BorderRadiusStyle`, `ShadowElevation`, `FontWeight`) and W3C `style` (`accentColor` on `RangeSlider` and `CheckBox`) with strict user-added CSS class isolation.
 - **3-Step Validated Wizard Flow**:
   - **Step 1 (Account Credentials)**: `TextField` (`input-username`, `input-email`) and `PasswordField` (`input-password`) with live validation rules.
   - **Step 2 (Developer Profile)**: `Select` (`select-role`) and `RangeSlider` (`slider-experience`) with live experience badge updates (`badge-experience-years`).
   - **Step 3 (Review & Terms)**: Summary overview (`summary-username`, `summary-email`, `summary-role`, `summary-experience`), `CheckBox` (`check-terms`), and `Button` (`btn-submit`).
-- **Feedback & Navigation Controls**: `ProgressBar` (`wizard-progress`), contextual `Alert` (`validation-alert`), status `Badge` (`validation-message`, `badge-current-step`), and `Back` / `Next` navigation buttons (`btn-back`, `btn-next`).
-- **`PreferenceStore` Object Persistence**: Persists the completed `RegistrationProfile` across all 9 GenericUI target backends (including macOS/iOS/iPadOS with automatic Chrome-style squircle app-icon wrapping).
-- **`JestElectricRunner` Test Suite**: Tests blocked navigation on invalid inputs, typing via `performTypeText`, step progression, `performSelectValue`, `performSetSliderValue`, `performSetChecked(true)`, and `PreferenceStore` verification in `RegistrationWizardJestTest.kt`.
+- **Feedback & Navigation Controls**: `ProgressBar` (`wizard-progress`), contextual `Alert` (`validation-alert`), status `Badge` (`validation-message`, `badge-current-step`), `CollapsiblePanel` live draft/persistence panels, and `Back` / `Next` navigation buttons (`btn-back`, `btn-next`).
+- **`PreferenceStore` Object Persistence**: Persists the completed `RegistrationProfile` across all 10 GenericUI target backends (including macOS/iOS/iPadOS with automatic Chrome-style squircle app-icon wrapping).
+- **7-Pillar `JestElectricRunner` Suite**: Tests `TitleBar`/`MenuBar` shell lifecycle, blocked navigation on invalid inputs, `PasswordField` masking, step progression (`33% -> 66% -> 100%`), `Select`/`RangeSlider`/`CheckBox`, `PreferenceStore` relaunch restore & corrupt-payload recovery, responsive postures, step/theme pixel deltas, and Android host orientation/activity checks (via internal `RoboElectricBootstrapMain` / `AndroidJestTestScopeExtensions` / `roboElectricBridge`) in [`RegistrationWizardJestTest.kt`](src/commonTest/kotlin/com/nexustools/genericui/examples/wizard/RegistrationWizardJestTest.kt) and [`RegistrationWizardAndroidRoboElectricJestTest.kt`](src/androidHostTest/kotlin/com/nexustools/genericui/examples/wizard/RegistrationWizardAndroidRoboElectricJestTest.kt) (bridged via `allowLegacyTestSourceSets = true`; canonical suites use `src/commonJestElectricRunner/kotlin` & `src/androidJestElectricRunner/kotlin`).
 
 ---
 
@@ -35,21 +35,25 @@ examples/basics/validated-registration-wizard/
     │   └── resources/
     │       ├── icon.svg
     │       └── styles.scss
-    └── commonTest/
+    ├── commonTest/
+    │   └── kotlin/com/nexustools/genericui/examples/wizard/
+    │       └── RegistrationWizardJestTest.kt   # Cross-platform 7-pillar JestElectricRunner test suite
+    └── androidHostTest/
         └── kotlin/com/nexustools/genericui/examples/wizard/
-            └── RegistrationWizardJestTest.kt   # Cross-platform JestElectricRunner test suite
+            └── RegistrationWizardAndroidRoboElectricJestTest.kt  # Android orientation & SharedPreferences suite
 ```
 
 ---
 
-## Phase 4 Single-`commonMain` Configuration & Code
+## Single-`commonMain` Configuration & Code
 
 ### `build.gradle.kts`
 
 ```kotlin
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
+    id("com.nexustools.knode.jest")
 }
 
 genericui {
@@ -97,7 +101,7 @@ class RegistrationWizardFragment(
 
 ---
 
-## Building & Running Across All 9 Backends
+## Building & Running Across All 10 Backends
 
 From `examples/basics/validated-registration-wizard`, invoke the root Gradle wrapper (`../../../gradlew`):
 
@@ -105,12 +109,13 @@ From `examples/basics/validated-registration-wizard`, invoke the root Gradle wra
 # Inspect resolved GenericUI backends, extensions, and SASS configuration
 ../../../gradlew printGenericUiConfig
 
-# Build / Run Desktop & Web targets
+# Build / Run Desktop, Terminal & Web targets
 ../../../gradlew developmentSwing
 ../../../gradlew developmentWindows
 ../../../gradlew developmentMac
 ../../../gradlew developmentLinuxGtk
 ../../../gradlew developmentLinuxKde
+../../../gradlew developmentCurses
 ../../../gradlew developmentWeb
 
 # Build Mobile targets
@@ -124,12 +129,17 @@ From `examples/basics/validated-registration-wizard`, invoke the root Gradle wra
 ## Running `JestElectricRunner` Tests
 
 ```bash
-# Run the headless JVM / Swing JestElectricRunner test suite
-../../../gradlew jvmTest
+# Run all host-runnable JestElectricRunner targets
+../../../gradlew jestElectricRunner
 
-# Compile Web (JS & WasmJS) and Native Windows targets
-../../../gradlew compileKotlinJs compileKotlinWasmJs compileKotlinMingwX64
+# Run individual backend suites (emitting JUnit XML under build/test-results/jestElectricRunner*/)
+../../../gradlew jestElectricRunnerSwing
+../../../gradlew jestElectricRunnerAndroid
+../../../gradlew jestElectricRunnerWindowsX64
+../../../gradlew jestElectricRunnerWebJs
+../../../gradlew jestElectricRunnerWebWasmJs
 
-# Run live onscreen Windows visual UI tests
-../../../gradlew windowsVisualTest
+# Toggle live onscreen Win32 visual test window on Windows
+../../../gradlew jestElectricRunnerWindowsX64 -PvisualOnWindows=true
+../../../gradlew jestElectricRunnerWindowsX64 -PvisualOnWindows=false
 ```

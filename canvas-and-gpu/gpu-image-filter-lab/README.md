@@ -1,17 +1,17 @@
 # GPU Image Filter Lab (`examples/canvas-and-gpu/gpu-image-filter-lab`)
 
-An interactive multi-stage image filter pipeline and live 256-bin RGB/Luminance histogram analyzer built with `:extensions:graphics:gpu`, `:extensions:graphics:imageprocessing`, `:extensions:graphics:canvas2d`, and `:extensions:ui:dsl` across all 9 `GenericUI` backends (desktop, Android/iOS/iPadOS mobile, and web).
+An interactive multi-stage image filter pipeline and live 256-bin RGB/Luminance histogram analyzer built with `:extensions:graphics:gpu`, `:extensions:graphics:imageprocessing`, `:extensions:graphics:canvas2d`, and `:extensions:ui:dsl` across all 10 `GenericUI` backends (Windows, macOS, Linux GTK, Linux KDE, Swing, Curses, Android, iOS, iPadOS, and Web).
 
 ---
 
 ## Key `GenericUI` Features & Extensions Demonstrated
 
-- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `GpuImageFilterLabFragment` (`@MainAppFragment`) and `GpuImageFilterLabApp` (`@AppApplication` extending `FragmentApplication` with `setThemeMode(ThemeMode.DARK)` and `addStyleSheet(StylesPrecompiledStyleSheet)`).
-- **`getStyle()` & `getBootstrap()` Styling API**: Configures preview and histogram canvas inline styles via `getStyle().apply { borderRadiusPx = 8f; setCursor(CssCursor.CROSSHAIR) }` and updates preset badge/button visual state via `getBootstrap()`.
+- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `GpuImageFilterLabFragment` (`@MainAppFragment`) and `GpuImageFilterLabApp` (`@AppApplication` extending `FragmentApplication` with `setThemeMode(ThemeMode.DARK)` and `addStyleSheet(Resource.style.styles)`).
+- **`style` & `bootstrap` Styling API**: Configures preview and histogram canvas inline styles via `style.apply { borderRadius = CssCornerRadii.px(8); cursor = CssCursor.CROSSHAIR }` and updates preset badge/button visual state via `bootstrap`.
 - **Multi-Stage Filter Pipeline (`:extensions:graphics:imageprocessing`)**: Chains `BrightnessContrastFilter`, `HueSaturationLightnessFilter`, `GaussianBlurFilter`, and `VignetteFilter` via `GpuImageProcessor.process(sourceImage) { ... }`.
 - **256-Bin Histogram & Mean Luminance (`ImageHistogramResult`)**: Computes real-time R/G/B and luminance histograms (`GpuImageProcessor.computeHistogram`) and renders the luminance distribution onto a dedicated `Canvas2D` (`histogram-canvas`).
 - **One-Click Filter Presets & Sliders**: Switch between `Vivid`, `Noir`, `Warm Cinema`, and `Default` presets (`FilterLabState`) or fine-tune parameters via interactive `RangeSlider` controls (`slider-brightness`, `slider-contrast`, `slider-saturation`, `slider-blur`).
-- **`JestElectricRunner` Test Suite**: Automated filter pipeline, histogram, and UI tests in `GpuImageFilterLabJestTest.kt`.
+- **`JestElectricRunner` Test Suite**: 7-pillar suite in [`GpuImageFilterLabJestTest.kt`](src/commonTest/kotlin/com/nexustools/genericui/examples/filterlab/GpuImageFilterLabJestTest.kt) testing all 4 filter stages, presets, 256-bin histogram conservation, `Default` vs `Noir` monochrome convergence, themes, postures, and Android/Web execution.
 
 ---
 
@@ -34,19 +34,20 @@ examples/canvas-and-gpu/gpu-image-filter-lab/
     │       └── styles.scss
     └── commonTest/
         └── kotlin/com/nexustools/genericui/examples/filterlab/
-            └── GpuImageFilterLabJestTest.kt   # Cross-platform JestElectricRunner test suite
+            └── GpuImageFilterLabJestTest.kt   # Cross-platform JestElectricRunner test suite (6 tests)
 ```
 
 ---
 
-## Phase 4 Single-`commonMain` Configuration & Code
+## Single-`commonMain` Configuration & Code
 
 ### `build.gradle.kts`
 
 ```kotlin
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
+    id("com.nexustools.knode.jest")
 }
 
 genericui {
@@ -100,21 +101,18 @@ class GpuImageFilterLabFragment : Fragment() {
 
 ---
 
-## Building & Running Across All 9 Backends
+## Building & Running Across All 10 Backends
 
 From `examples/canvas-and-gpu/gpu-image-filter-lab`, invoke the root Gradle wrapper (`../../../gradlew`):
 
 ```bash
-# Desktop JVM (AWT/Swing + optional LWJGL)
+# Desktop JVM (AWT/Swing + optional LWJGL) & Terminal Curses
 ../../../gradlew developmentSwing
+../../../gradlew developmentCurses
 
-# Desktop Windows (Win32 / Direct2D / ANGLE / Vulkan)
+# Desktop Native (Windows, macOS, Linux GTK & KDE)
 ../../../gradlew developmentWindows
-
-# Desktop macOS (AppKit / CoreGraphics / MoltenVK)
 ../../../gradlew developmentMac
-
-# Desktop Linux GTK & KDE
 ../../../gradlew developmentLinuxGtk
 ../../../gradlew developmentLinuxKde
 
@@ -132,10 +130,14 @@ From `examples/canvas-and-gpu/gpu-image-filter-lab`, invoke the root Gradle wrap
 ## Running the `JestElectricRunner` Test Suite
 
 ```bash
-# Run headless multiplatform unit + UI tests (JVM, JS/Wasm, Native)
-../../../gradlew jvmTest
-../../../gradlew mingwX64Test
+# Run all host-enabled JestElectricRunner suites + policy verification
+../../../gradlew jestElectricRunner verifyGenericUiJestOnlyTests
 
-# Run live onscreen Windows visual tests
-../../../gradlew windowsVisualTest
+# Run individual platform runners
+../../../gradlew jestElectricRunnerSwing
+../../../gradlew jestElectricRunnerWindowsX64            # Live Win32 visual mode (add -PvisualOnWindows=false for headless)
+../../../gradlew jestElectricRunnerAndroid               # Internal RoboElectricBootstrapMain Android sandbox (Robolectric 4.18.1 + SDK 37)
+../../../gradlew jestElectricRunnerWebJs                 # Swing WebView JS-IR runtime
+../../../gradlew jestElectricRunnerWebWasmJs             # Swing WebView NJS WasmGC runtime
+../../../gradlew jestElectricRunnerWeb                   # Both WebJs and WebWasmJs
 ```

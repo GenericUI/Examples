@@ -18,22 +18,22 @@ import com.nexustools.genericui.ext.engine2d.PhysicsWorld2DSubsystem
 import com.nexustools.genericui.ext.engine2d.RigidBody2DModule
 import com.nexustools.genericui.ext.engine2d.SvgCharacter2DModule
 import com.nexustools.genericui.ext.engine2d.Tilemap2DModule
-import com.nexustools.genericui.ext.gamepad.AdaptiveTriggerEffect
-import com.nexustools.genericui.ext.gamepad.AdaptiveTriggerSide
-import com.nexustools.genericui.ext.gamepad.ControllerFamily
-import com.nexustools.genericui.ext.gamepad.ControllerHardwareProfile
-import com.nexustools.genericui.ext.gamepad.GamepadAxis2D
-import com.nexustools.genericui.ext.gamepad.GamepadButton
-import com.nexustools.genericui.ext.gamepad.GamepadFrameSnapshot
-import com.nexustools.genericui.ext.gamepad.GamepadManager
-import com.nexustools.genericui.ext.gamepad.GamepadRumbleRequest
-import com.nexustools.genericui.ext.gamepad.PlayStationControllerFeatures
-import com.nexustools.genericui.ext.gamepad.SixAxisMotionState
-import com.nexustools.genericui.ext.gamepad.SwitchControllerFeatures
-import com.nexustools.genericui.ext.gamepad.SwitchHdRumbleCommand
-import com.nexustools.genericui.ext.gamepad.SwitchHomeLedPattern
-import com.nexustools.genericui.ext.gamepad.XboxControllerFeatures
-import com.nexustools.genericui.ext.gamepad.XboxImpulseRumbleCommand
+import com.nexustools.knode.gamepad.AdaptiveTriggerEffect
+import com.nexustools.knode.gamepad.AdaptiveTriggerSide
+import com.nexustools.knode.gamepad.ControllerFamily
+import com.nexustools.knode.gamepad.ControllerHardwareProfile
+import com.nexustools.knode.gamepad.GamepadAxis2D
+import com.nexustools.knode.gamepad.GamepadButton
+import com.nexustools.knode.gamepad.GamepadFrameSnapshot
+import com.nexustools.knode.gamepad.GamepadManager
+import com.nexustools.knode.gamepad.GamepadRumbleRequest
+import com.nexustools.knode.gamepad.PlayStationControllerFeatures
+import com.nexustools.knode.gamepad.SixAxisMotionState
+import com.nexustools.knode.gamepad.SwitchControllerFeatures
+import com.nexustools.knode.gamepad.SwitchHdRumbleCommand
+import com.nexustools.knode.gamepad.SwitchHomeLedPattern
+import com.nexustools.knode.gamepad.XboxControllerFeatures
+import com.nexustools.knode.gamepad.XboxImpulseRumbleCommand
 import com.nexustools.genericui.style.color.RgbaColor
 import kotlin.math.PI
 import kotlin.math.abs
@@ -571,6 +571,7 @@ class PlatformerEngineController(
         if (playerEntity.transform.position.y > 680f) {
             body.setTransform(Vec2(160f, 360f), 0f)
             body.linearVelocity.set(0f, 0f)
+            playerEntity.transform.setPosition2D(160f, 360f)
             cameraModule.triggerShake(10f)
             applyPlatformerHaptics(0.8f, 0.4f, 190, "Skyline recovery")
         }

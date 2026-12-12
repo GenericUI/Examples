@@ -22,22 +22,22 @@ import com.nexustools.genericui.ext.engine3d.PointLight3DModule
 import com.nexustools.genericui.ext.engine3d.ProceduralHumanoidRig3D
 import com.nexustools.genericui.ext.engine3d.RigidBody3DModule
 import com.nexustools.genericui.ext.engine3d.SkeletalModel3DModule
-import com.nexustools.genericui.ext.gamepad.AdaptiveTriggerEffect
-import com.nexustools.genericui.ext.gamepad.AdaptiveTriggerSide
-import com.nexustools.genericui.ext.gamepad.ControllerFamily
-import com.nexustools.genericui.ext.gamepad.ControllerHardwareProfile
-import com.nexustools.genericui.ext.gamepad.GamepadAxis2D
-import com.nexustools.genericui.ext.gamepad.GamepadButton
-import com.nexustools.genericui.ext.gamepad.GamepadFrameSnapshot
-import com.nexustools.genericui.ext.gamepad.GamepadManager
-import com.nexustools.genericui.ext.gamepad.GamepadRumbleRequest
-import com.nexustools.genericui.ext.gamepad.PlayStationControllerFeatures
-import com.nexustools.genericui.ext.gamepad.SixAxisMotionState
-import com.nexustools.genericui.ext.gamepad.SwitchControllerFeatures
-import com.nexustools.genericui.ext.gamepad.SwitchHdRumbleCommand
-import com.nexustools.genericui.ext.gamepad.SwitchHomeLedPattern
-import com.nexustools.genericui.ext.gamepad.XboxControllerFeatures
-import com.nexustools.genericui.ext.gamepad.XboxImpulseRumbleCommand
+import com.nexustools.knode.gamepad.AdaptiveTriggerEffect
+import com.nexustools.knode.gamepad.AdaptiveTriggerSide
+import com.nexustools.knode.gamepad.ControllerFamily
+import com.nexustools.knode.gamepad.ControllerHardwareProfile
+import com.nexustools.knode.gamepad.GamepadAxis2D
+import com.nexustools.knode.gamepad.GamepadButton
+import com.nexustools.knode.gamepad.GamepadFrameSnapshot
+import com.nexustools.knode.gamepad.GamepadManager
+import com.nexustools.knode.gamepad.GamepadRumbleRequest
+import com.nexustools.knode.gamepad.PlayStationControllerFeatures
+import com.nexustools.knode.gamepad.SixAxisMotionState
+import com.nexustools.knode.gamepad.SwitchControllerFeatures
+import com.nexustools.knode.gamepad.SwitchHdRumbleCommand
+import com.nexustools.knode.gamepad.SwitchHomeLedPattern
+import com.nexustools.knode.gamepad.XboxControllerFeatures
+import com.nexustools.knode.gamepad.XboxImpulseRumbleCommand
 import com.nexustools.genericui.ext.gpu.GpuAccelerationPolicy
 import com.nexustools.genericui.ext.gpu.GpuBackendType
 import com.nexustools.genericui.ext.threejs.cameras.PerspectiveCamera
@@ -170,10 +170,10 @@ class ArenaEngineController(
 
         // 4 neon cover pillars around the arena
         val pillarCoords = listOf(
-            Triple("PillarNW", -6.5f, -6.5f),
-            Triple("PillarNE", 6.5f, -6.5f),
-            Triple("PillarSW", -6.5f, 6.5f),
-            Triple("PillarSE", 6.5f, 6.5f)
+            Triple("PillarNW", -7.2f, -7.2f),
+            Triple("PillarNE", 7.2f, -7.2f),
+            Triple("PillarSW", -7.2f, 7.2f),
+            Triple("PillarSE", 7.2f, 7.2f)
         )
         for ((name, px, pz) in pillarCoords) {
             scene.createEntity(name, tag = "Obstacle").apply {

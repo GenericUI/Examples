@@ -15,7 +15,8 @@ import com.nexustools.genericui.enums.bootstrap.BootstrapSize
 import com.nexustools.genericui.enums.bootstrap.BootstrapType
 import com.nexustools.genericui.enums.bootstrap.ShadowElevation
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
-import com.nexustools.genericui.ext.gamepad.GamepadButton
+import com.nexustools.genericui.core.AbstractContainer
+import com.nexustools.knode.gamepad.GamepadButton
 import com.nexustools.genericui.ext.gamepad.ui.DefaultSpatialGamepadUiNavigationStrategy
 import com.nexustools.genericui.ext.gamepad.ui.GamepadUiNavigator
 import com.nexustools.genericui.ext.gamepad.ui.enableGamepadUiNavigation
@@ -34,14 +35,21 @@ class PlatformerFragment(
         private set
 
     val pauseNavStrategy: DefaultSpatialGamepadUiNavigationStrategy =
-        DefaultSpatialGamepadUiNavigationStrategy(
+        object : DefaultSpatialGamepadUiNavigationStrategy(
             scrollSpeedPxPerSecond = 520f,
             onUnhandledCancel = {
                 if (controller.getSnapshot().paused) {
                     togglePauseMenu()
                 }
             }
-        )
+        ) {
+            override fun resolveActiveModalScope(root: AbstractContainer): AbstractContainer =
+                if (controller.getSnapshot().paused && ::pauseMenuCard.isInitialized && pauseMenuCard.isVisible) {
+                    pauseMenuCard
+                } else {
+                    super.resolveActiveModalScope(root)
+                }
+        }
 
     lateinit var scoreBadge: Badge private set
     lateinit var coresBadge: Badge private set
@@ -82,13 +90,13 @@ class PlatformerFragment(
         addClass("platformer-shell")
 
         val rootStack = VStack(SpacingScale.TWO).apply {
-            getBootstrap().padding = SpacingScale.ONE
+            bootstrap.padding = SpacingScale.ONE
         }
 
         // Top HUD Card
         val hudCard = Card().apply {
             addClass("platformer-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 shadow = ShadowElevation.SM
                 padding = SpacingScale.TWO
@@ -117,7 +125,7 @@ class PlatformerFragment(
         // Interactive Canvas2D Stage Card
         val stageCard = Card().apply {
             addClass("platformer-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 shadow = ShadowElevation.MD
                 padding = SpacingScale.ONE
@@ -129,7 +137,7 @@ class PlatformerFragment(
         // Simulation & Gamepad Controls Bar
         val controlCard = Card().apply {
             addClass("platformer-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 shadow = ShadowElevation.SM
                 padding = SpacingScale.TWO
@@ -220,7 +228,7 @@ class PlatformerFragment(
             id = "pause-menu-card"
             isVisible = false
             addClass("platformer-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.LG
                 padding = SpacingScale.TWO

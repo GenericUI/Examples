@@ -1,6 +1,6 @@
 package com.nexustools.genericui.examples.arena3d
 
-import com.nexustools.genericui.ext.gamepad.ControllerHardwareProfile
+import com.nexustools.knode.gamepad.ControllerHardwareProfile
 
 /**
  * Immutable live snapshot of Vanguard Arena 3D combat, aiming, physics, and controller state.

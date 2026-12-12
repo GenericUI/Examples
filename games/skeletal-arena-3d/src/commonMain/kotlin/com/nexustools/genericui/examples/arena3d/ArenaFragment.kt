@@ -15,7 +15,8 @@ import com.nexustools.genericui.enums.bootstrap.BootstrapSize
 import com.nexustools.genericui.enums.bootstrap.BootstrapType
 import com.nexustools.genericui.enums.bootstrap.ShadowElevation
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
-import com.nexustools.genericui.ext.gamepad.GamepadButton
+import com.nexustools.genericui.core.AbstractContainer
+import com.nexustools.knode.gamepad.GamepadButton
 import com.nexustools.genericui.ext.gamepad.ui.DefaultSpatialGamepadUiNavigationStrategy
 import com.nexustools.genericui.ext.gamepad.ui.GamepadUiNavigator
 import com.nexustools.genericui.ext.gamepad.ui.enableGamepadUiNavigation
@@ -34,14 +35,21 @@ class ArenaFragment(
         private set
 
     val pauseNavStrategy: DefaultSpatialGamepadUiNavigationStrategy =
-        DefaultSpatialGamepadUiNavigationStrategy(
+        object : DefaultSpatialGamepadUiNavigationStrategy(
             scrollSpeedPxPerSecond = 520f,
             onUnhandledCancel = {
                 if (controller.getSnapshot().paused) {
                     togglePauseMenu()
                 }
             }
-        )
+        ) {
+            override fun resolveActiveModalScope(root: AbstractContainer): AbstractContainer =
+                if (controller.getSnapshot().paused && ::pauseMenuCard.isInitialized && pauseMenuCard.isVisible) {
+                    pauseMenuCard
+                } else {
+                    super.resolveActiveModalScope(root)
+                }
+        }
 
     lateinit var waveBadge: Badge private set
     lateinit var scoreBadge: Badge private set
@@ -84,13 +92,13 @@ class ArenaFragment(
         addClass("arena-shell")
 
         val rootStack = VStack(SpacingScale.TWO).apply {
-            getBootstrap().padding = SpacingScale.ONE
+            bootstrap.padding = SpacingScale.ONE
         }
 
         // Top HUD Overlay Card
         val hudCard = Card().apply {
             addClass("arena-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 shadow = ShadowElevation.SM
                 padding = SpacingScale.TWO
@@ -119,7 +127,7 @@ class ArenaFragment(
         // Three.js Canvas3D Viewport Card
         val viewportCard = Card().apply {
             addClass("arena-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 shadow = ShadowElevation.MD
                 padding = SpacingScale.ONE
@@ -131,7 +139,7 @@ class ArenaFragment(
         // Action & Telemetry Strip
         val controlsCard = Card().apply {
             addClass("arena-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 shadow = ShadowElevation.SM
                 padding = SpacingScale.TWO
@@ -211,7 +219,7 @@ class ArenaFragment(
             id = "pause-menu-card"
             isVisible = false
             addClass("arena-card")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.LG
                 padding = SpacingScale.TWO

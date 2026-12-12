@@ -1,17 +1,17 @@
 # Canvas2D Vector & Bezier Sketchpad (`examples/canvas-and-gpu/canvas2d-vector-sketchpad`)
 
-Interactive 2D vector drawing and cubic-Bezier curve sketchpad demonstrating `:extensions:graphics:canvas2d` (`Canvas2D`, `CurveEditor`), `:extensions:ui:dsl`, hardware VBlank rendering (`onRender`), undo/redo command history (`SketchVectorCommand`), and `JestElectricRunner` cross-platform UI testing across all 9 `GenericUI` backends (desktop, Android/iOS/iPadOS mobile, and web).
+Interactive 2D vector drawing and cubic-Bezier curve sketchpad demonstrating `:extensions:graphics:canvas2d` (`Canvas2D`, `CurveEditor`), `:extensions:ui:dsl`, hardware VBlank rendering (`onRender`), undo/redo command history (`SketchVectorCommand`), and `JestElectricRunner` cross-platform UI testing across all 10 `GenericUI` backends (Windows, macOS, Linux GTK, Linux KDE, Swing, Curses, Android, iOS, iPadOS, and Web).
 
 ---
 
 ## Key `GenericUI` APIs Demonstrated
 
-- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `SketchpadFragment` (`@MainAppFragment`) and `SketchpadApp` (`@AppApplication` extending `FragmentApplication` with `setThemeMode(ThemeMode.DARK)` and `addStyleSheet(StylesPrecompiledStyleSheet)`).
-- **Custom SVG Tool Cursors (`CssCustomCursor`) & `getStyle()` / `getBootstrap()`**: Dynamic tool-specific cursors built with `CssCustomCursor.fromSvg(...)` (with custom hotspot coordinates and `CssCursor.CROSSHAIR` fallback) applied via `sketchCanvas.getStyle().setCursor(...)`, and active tool button state updates via `btn.getBootstrap().apply { type = ...; outline = ... }`.
-- **`:extensions:graphics:canvas2d` (`Canvas2D` & `CurveEditor`)**: Immediate-mode 2D vector drawing (`beginPath`, `moveTo`, `lineTo`, `bezierCurveTo`, `arc`, `fillRect`, `strokeRect`) and interactive cubic-Bezier curve editing (`sampleCurveY`).
+- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `SketchpadFragment` (`@MainAppFragment`) and `SketchpadApp` (`@AppApplication` extending `FragmentApplication` with `setThemeMode(ThemeMode.DARK)` and `addStyleSheet(Resource.style.styles)`).
+- **Custom SVG Tool Cursors (`CssCustomCursor`) & `style` / `bootstrap`**: Dynamic tool-specific cursors built with `CssCustomCursor.fromSvg(...)` (with custom hotspot coordinates and `CssCursor.CROSSHAIR` fallback) applied via `sketchCanvas.style.cursor`, and active tool button state updates via `btn.bootstrap.apply { type = ...; outline = ... }`.
+- **`:extensions:graphics:canvas2d` (`Canvas2D` & `CurveEditor`)**: Immediate-mode 2D vector drawing (`beginPath`, `moveTo`, `lineTo`, `bezierCurveTo`, `arc`, `fillRect`, `strokeRect`) and interactive cubic-Bezier curve editing (`sampleCurveY`, `sampleLut`).
 - **Hardware VBlank Rendering**: Frame-accurate rendering loop tracking `deltaMs` and VBlank frame counters (`badge-vblank-frames`).
-- **Form & Action Controls**: Tool switcher `Button`s (`Freehand`, `Rectangle`, `Ellipse`, `Line`, `Bezier Curve` via `SketchShapeType`), stroke width `RangeSlider` (`slider-stroke-width`), `ColorPicker` (`picker-stroke-color`), Undo/Redo history stack, and PNG export (`Dialogs.saveFile`).
-- **`JestElectricRunner` Test Suite**: Automated vector drawing, custom cursor rasterization (`resolveToImageBuffer()`), `getBootstrap()`, undo/redo, and UI tests in `SketchpadJestTest.kt`.
+- **Form & Action Controls**: Tool switcher `Button`s (`Freehand`, `Rectangle`, `Ellipse`, `Line`, `Bezier Curve` via `SketchShapeType`), stroke width `RangeSlider` (`slider-stroke-width`), `ColorPicker` (`picker-stroke-color`), `ColorSwatchBox` (`swatch-box-palette`), Undo/Redo history stack, and PNG export (`Dialogs.saveFile`).
+- **`JestElectricRunner` Test Suite**: 7-pillar vector rasterization, custom cursor, `CurveEditor` LUT, undo/redo truncation, theme/posture, and Android/Web tests in [`SketchpadJestTest.kt`](src/commonTest/kotlin/com/nexustools/genericui/examples/sketchpad/SketchpadJestTest.kt).
 
 ---
 
@@ -35,19 +35,20 @@ examples/canvas-and-gpu/canvas2d-vector-sketchpad/
     │       └── styles.scss
     └── commonTest/
         └── kotlin/com/nexustools/genericui/examples/sketchpad/
-            └── SketchpadJestTest.kt     # Cross-platform JestElectricRunner test suite
+            └── SketchpadJestTest.kt     # Cross-platform JestElectricRunner test suite (6 tests)
 ```
 
 ---
 
-## Phase 4 Single-`commonMain` Configuration & Code
+## Single-`commonMain` Configuration & Code
 
 ### `build.gradle.kts`
 
 ```kotlin
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
+    id("com.nexustools.knode.jest")
 }
 
 genericui {
@@ -95,21 +96,18 @@ class SketchpadFragment : Fragment() {
 
 ---
 
-## Building & Running Across All 9 Backends
+## Building & Running Across All 10 Backends
 
 From `examples/canvas-and-gpu/canvas2d-vector-sketchpad`, invoke the root Gradle wrapper (`../../../gradlew`):
 
 ```bash
-# Desktop JVM (AWT/Swing + optional LWJGL)
+# Desktop JVM (AWT/Swing + optional LWJGL) & Terminal Curses
 ../../../gradlew developmentSwing
+../../../gradlew developmentCurses
 
-# Desktop Windows (Win32 / Direct2D / ANGLE / Vulkan)
+# Desktop Native (Windows, macOS, Linux GTK & KDE)
 ../../../gradlew developmentWindows
-
-# Desktop macOS (AppKit / CoreGraphics / MoltenVK)
 ../../../gradlew developmentMac
-
-# Desktop Linux GTK & KDE
 ../../../gradlew developmentLinuxGtk
 ../../../gradlew developmentLinuxKde
 
@@ -127,10 +125,14 @@ From `examples/canvas-and-gpu/canvas2d-vector-sketchpad`, invoke the root Gradle
 ## Running the `JestElectricRunner` Test Suite
 
 ```bash
-# Run headless multiplatform unit + UI tests (JVM, JS/Wasm, Native)
-../../../gradlew jvmTest
-../../../gradlew mingwX64Test
+# Run all host-enabled JestElectricRunner suites + policy verification
+../../../gradlew jestElectricRunner verifyGenericUiJestOnlyTests
 
-# Run live onscreen Windows visual tests
-../../../gradlew windowsVisualTest
+# Run individual platform runners
+../../../gradlew jestElectricRunnerSwing
+../../../gradlew jestElectricRunnerWindowsX64            # Live Win32 visual mode (add -PvisualOnWindows=false for headless)
+../../../gradlew jestElectricRunnerAndroid               # Internal RoboElectricBootstrapMain Android sandbox (Robolectric 4.18.1 + SDK 37)
+../../../gradlew jestElectricRunnerWebJs                 # Swing WebView JS-IR runtime
+../../../gradlew jestElectricRunnerWebWasmJs             # Swing WebView NJS WasmGC runtime
+../../../gradlew jestElectricRunnerWeb                   # Both WebJs and WebWasmJs
 ```

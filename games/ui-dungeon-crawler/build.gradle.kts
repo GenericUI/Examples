@@ -1,5 +1,5 @@
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
     id("com.nexustools.knode.jest")
 }
@@ -13,7 +13,7 @@ genericui {
         name = "Abyssal Crypt"
         version = "1.0.0"
         vendor = "NexusTools"
-        description = "Turn-based UI dungeon crawler built with GenericUI, :extensions:game:engine, and :extensions:game:gamepad across all 9 backends."
+        description = "Turn-based UI dungeon crawler built with GenericUI, :extensions:game:engine, and :extensions:game:gamepad across all 10 backends."
     }
     window {
         title = "GenericUI — Abyssal Crypt (UI Dungeon Crawler)"
@@ -35,7 +35,7 @@ genericui {
             windowTitle = "GenericUI — Abyssal Crypt (UI Dungeon Crawler)"
             appVersion = "1.0.0"
             vendor = "NexusTools"
-            description = "Turn-based UI dungeon crawler built with GenericUI, :extensions:game:engine, and :extensions:game:gamepad across all 9 backends."
+            description = "Turn-based UI dungeon crawler built with GenericUI, :extensions:game:engine, and :extensions:game:gamepad across all 10 backends."
             icon = "src/commonMain/resources/icon.svg"
             webIcon = "src/commonMain/resources/icon.svg"
             linuxIcon = "src/commonMain/resources/icon.svg"

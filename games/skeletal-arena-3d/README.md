@@ -1,6 +1,6 @@
 # Vanguard Arena 3D — Skeletal Combat & Box3D (`examples/games/skeletal-arena-3d`)
 
-A 3D third-person / orbital arena action game built with `:extensions:game:engine3d` (`engine3d()`, automatically enabling `:extensions:game:engine`, `:extensions:graphics:canvas3d`, `:extensions:graphics:threejs`, `:extensions:physics:box3d`, and `:extensions:game:gamepad`) across **all 9 GenericUI target backends**.
+A 3D third-person / orbital arena action game built with `:extensions:game:engine3d` (`engine3d()`, automatically enabling `:extensions:game:engine`, `:extensions:graphics:canvas3d`, `:extensions:graphics:threejs`, `:extensions:physics:box3d`, and `:extensions:game:gamepad`) across **all 10 GenericUI target backends** (`windows`, `macos`, `gtk`, `kde`, `swing`, `curses`, `android`, `ios`, `ipados`, and `web`).
 
 ---
 
@@ -40,23 +40,49 @@ examples/games/skeletal-arena-3d/
     │       └── styles.scss
     └── commonTest/
         └── kotlin/com/nexustools/genericui/examples/arena3d/
-            └── ArenaJestTest.kt
+            └── ArenaJestTest.kt   # 7-pillar JestElectricRunner test suite (6 tests)
 ```
 
 ---
 
-## Building & Testing
+## Running `JestElectricRunner` Tests
+
+From `examples/games/skeletal-arena-3d`, invoke the root Gradle wrapper (`../../../gradlew`):
 
 ```bash
-../../../gradlew jvmTest
-../../../gradlew macosArm64Test
+# Run all host-runnable JestElectricRunner targets
+../../../gradlew jestElectricRunner
 
-# Run development builds across all 9 backends
+# Desktop JVM (Swing) & Windows Native (with live visual mode toggle)
+../../../gradlew jestElectricRunnerSwing
+../../../gradlew jestElectricRunnerWindowsX64 -PvisualOnWindows=false
+
+# Mobile Android (Robolectric Sandbox) & Web (Swing Alien+NJS WebView: JS-IR + WasmJS)
+../../../gradlew jestElectricRunnerAndroid
+../../../gradlew jestElectricRunnerWebJs
+../../../gradlew jestElectricRunnerWebWasmJs
+../../../gradlew jestElectricRunnerWeb
+
+# macOS, Linux (GTK/KDE), Curses Terminal, & iOS/iPadOS
+../../../gradlew jestElectricRunnerMacosArm64
+../../../gradlew jestElectricRunnerLinuxGtkX64
+../../../gradlew jestElectricRunnerLinuxKdeX64
+../../../gradlew jestElectricRunnerCurses
+../../../gradlew jestElectricRunnerIosSimulatorArm64
+```
+
+---
+
+## Building & Running Across All 10 Backends
+
+```bash
+../../../gradlew printGenericUiConfig
 ../../../gradlew developmentWindows
 ../../../gradlew developmentMac
 ../../../gradlew developmentLinuxGtk
 ../../../gradlew developmentLinuxKde
 ../../../gradlew developmentSwing
+../../../gradlew developmentCurses
 ../../../gradlew developmentAndroid
 ../../../gradlew developmentIos
 ../../../gradlew developmentIpados

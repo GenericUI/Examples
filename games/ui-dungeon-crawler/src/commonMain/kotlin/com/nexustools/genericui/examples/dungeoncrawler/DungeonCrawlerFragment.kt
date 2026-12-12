@@ -21,8 +21,9 @@ import com.nexustools.genericui.enums.bootstrap.BootstrapType
 import com.nexustools.genericui.enums.bootstrap.FontWeight
 import com.nexustools.genericui.enums.bootstrap.ShadowElevation
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
+import com.nexustools.genericui.core.AbstractContainer
 import com.nexustools.genericui.ext.engine.ui.UiStageHost
-import com.nexustools.genericui.ext.gamepad.GamepadButton
+import com.nexustools.knode.gamepad.GamepadButton
 import com.nexustools.genericui.ext.gamepad.ui.DefaultSpatialGamepadUiNavigationStrategy
 import com.nexustools.genericui.ext.gamepad.ui.GamepadUiNavigator
 import com.nexustools.genericui.ext.gamepad.ui.enableGamepadUiNavigation
@@ -62,14 +63,28 @@ class DungeonCrawlerFragment(
                     }
                 }
             }
+        },
+        modalScopeResolver = {
+            if (controller.getSnapshot().paused && ::pauseMenuCard.isInitialized && pauseMenuCard.isVisible) {
+                pauseMenuCard
+            } else {
+                null
+            }
         }
     )
 
     val defaultSpatialStrategy: DefaultSpatialGamepadUiNavigationStrategy =
-        DefaultSpatialGamepadUiNavigationStrategy(
+        object : DefaultSpatialGamepadUiNavigationStrategy(
             scrollSpeedPxPerSecond = 520f,
             onUnhandledCancel = { togglePauseMenu() }
-        )
+        ) {
+            override fun resolveActiveModalScope(root: AbstractContainer): AbstractContainer =
+                if (controller.getSnapshot().paused && ::pauseMenuCard.isInitialized && pauseMenuCard.isVisible) {
+                    pauseMenuCard
+                } else {
+                    super.resolveActiveModalScope(root)
+                }
+        }
 
     private val tileButtons = Array(DungeonFloorGenerator.GRID_HEIGHT) {
         arrayOfNulls<Button>(DungeonFloorGenerator.GRID_WIDTH)
@@ -132,13 +147,13 @@ class DungeonCrawlerFragment(
         stageHost = UiStageHost(scene = controller.scene, targetTicksPerSecond = 60)
 
         val rootStack = VStack(SpacingScale.TWO).apply {
-            getBootstrap().padding = SpacingScale.ONE
+            bootstrap.padding = SpacingScale.ONE
         }
 
         // Top HUD Card
         val hudCard = Card().apply {
             addClass("dungeon-panel")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 shadow = ShadowElevation.SM
                 padding = SpacingScale.TWO
@@ -177,7 +192,7 @@ class DungeonCrawlerFragment(
 
         val mapCard = Card().apply {
             addClass("dungeon-panel")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 shadow = ShadowElevation.MD
                 padding = SpacingScale.TWO
@@ -192,7 +207,7 @@ class DungeonCrawlerFragment(
                 val tileBtn = Button(".", type = BootstrapType.SECONDARY, size = BootstrapSize.SM).apply {
                     id = "tile-$x-$y"
                     addClass("dungeon-tile-btn")
-                    getBootstrap().fontWeight = FontWeight.BOLD
+                    bootstrap.fontWeight = FontWeight.BOLD
                     onClick = {
                         controller.interactWithTile(x, y)
                         refreshUi()
@@ -210,7 +225,7 @@ class DungeonCrawlerFragment(
         // Action & Pad Card
         val controlsCard = Card().apply {
             addClass("dungeon-panel")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 shadow = ShadowElevation.SM
                 padding = SpacingScale.TWO
@@ -307,7 +322,7 @@ class DungeonCrawlerFragment(
             id = "pause-menu-card"
             isVisible = false
             addClass("dungeon-panel")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.LARGE
                 shadow = ShadowElevation.LG
                 padding = SpacingScale.TWO
@@ -346,7 +361,7 @@ class DungeonCrawlerFragment(
         // Combat & Hardware Log Card
         val logCard = Card().apply {
             addClass("dungeon-panel")
-            getBootstrap().apply {
+            bootstrap.apply {
                 borderRadius = BorderRadiusStyle.MEDIUM
                 shadow = ShadowElevation.SM
                 padding = SpacingScale.TWO

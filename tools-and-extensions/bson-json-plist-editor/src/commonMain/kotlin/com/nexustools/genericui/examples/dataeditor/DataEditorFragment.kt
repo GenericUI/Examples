@@ -1468,6 +1468,7 @@ class DataEditorFragment(
         DataNodeValueType.OBJECT, DataNodeValueType.MAP -> BootstrapType.PRIMARY
         DataNodeValueType.ARRAY -> BootstrapType.INFO
         DataNodeValueType.STRING -> BootstrapType.SUCCESS
+        DataNodeValueType.BYTES -> BootstrapType.DARK
         DataNodeValueType.BOOLEAN -> BootstrapType.WARNING
         DataNodeValueType.NULL -> BootstrapType.SECONDARY
         DataNodeValueType.BYTE, DataNodeValueType.SHORT, DataNodeValueType.INT, DataNodeValueType.LONG -> BootstrapType.INFO

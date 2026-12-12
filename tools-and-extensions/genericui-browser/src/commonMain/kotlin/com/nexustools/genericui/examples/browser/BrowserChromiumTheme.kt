@@ -188,6 +188,7 @@ internal object BrowserChromiumTheme {
             height = CssLength.px(sizePx)
             minWidth = CssLength.px(sizePx)
             minHeight = CssLength.px(sizePx)
+            flexShrink = 0f
             padding = CssEdgeLengths.ZERO
             fontSize = CssLength.px(13.5f)
             cursor = CssCursor.POINTER
@@ -241,6 +242,7 @@ internal object BrowserChromiumTheme {
             height = CssLength.px(sizePx)
             minWidth = CssLength.px(sizePx)
             minHeight = CssLength.px(sizePx)
+            flexShrink = 0f
             padding = CssEdgeLengths.ZERO
             fontSize = CssLength.px(fontSizePx)
             cursor = CssCursor.POINTER
@@ -268,6 +270,7 @@ internal object BrowserChromiumTheme {
             height = CssLength.px(sizePx)
             minWidth = CssLength.px(sizePx)
             minHeight = CssLength.px(sizePx)
+            flexShrink = 0f
             padding = CssEdgeLengths.ZERO
             fontSize = CssLength.px(12.5f)
             cursor = CssCursor.POINTER

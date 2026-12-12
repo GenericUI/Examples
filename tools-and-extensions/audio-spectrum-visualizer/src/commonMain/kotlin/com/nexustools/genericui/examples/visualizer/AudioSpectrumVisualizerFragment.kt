@@ -313,7 +313,9 @@ class AudioSpectrumVisualizerFragment : Fragment() {
                 }
             }
         )
-        return AudioAnalyzer(fftSize = 2048)
+        return AudioAnalyzer(fftSize = 2048).apply {
+            computeEnergyBands()
+        }
     }
 
     private fun buildWorkspaceLayout() {
@@ -756,10 +758,6 @@ class AudioSpectrumVisualizerFragment : Fragment() {
      * Immediately renders the current spectrum/waveform/ring visualization onto [visualizerCanvas].
      */
     fun renderVisualizerFrame() {
-        val ctx = visualizerCanvas.resolveRenderingContext()
-        if (ctx != null) {
-            drawSpectrumStage(ctx)
-        }
         visualizerCanvas.requestRender()
     }
 

@@ -4,8 +4,8 @@ import com.nexustools.genericui.component.shell.Window
 import com.nexustools.genericui.core.AbstractComponent
 import com.nexustools.genericui.core.AbstractContainer
 import com.nexustools.genericui.enums.bootstrap.BorderRadiusStyle
-import com.nexustools.genericui.ext.gamepad.GamepadButton
-import com.nexustools.genericui.ext.gamepad.GamepadFrameSnapshot
+import com.nexustools.knode.gamepad.GamepadButton
+import com.nexustools.knode.gamepad.GamepadFrameSnapshot
 import com.nexustools.genericui.ext.gamepad.ui.DefaultSpatialGamepadUiNavigationStrategy
 import com.nexustools.genericui.ext.gamepad.ui.GamepadNavDirection
 import kotlin.math.abs
@@ -19,11 +19,14 @@ class DungeonFocusNavigationStrategy(
     var preferredActionIds: List<String> = emptyList(),
     var onPauseCancelRequested: (() -> Unit)? = null,
     var onInspectTileRequested: ((AbstractComponent) -> Unit)? = null,
-    onUnhandledCancel: (() -> Unit)? = null
+    onUnhandledCancel: (() -> Unit)? = null,
+    var modalScopeResolver: ((AbstractContainer) -> AbstractContainer?)? = null
 ) : DefaultSpatialGamepadUiNavigationStrategy(
     scrollSpeedPxPerSecond = 600f,
     onUnhandledCancel = onUnhandledCancel
 ) {
+    override fun resolveActiveModalScope(root: AbstractContainer): AbstractContainer =
+        modalScopeResolver?.invoke(root) ?: super.resolveActiveModalScope(root)
     var focusTransitionCount: Int = 0
         private set
 

@@ -178,8 +178,8 @@ class AdaptiveMediaCatalogFragment : HybridColumnFragment(
     override fun onCreate(savedState: FragmentBundle?) {
         super.onCreate(savedState)
 
-        hybridColumnContainer.heightPx = 752
-        hybridColumnLayout.columnsRow.heightPx = 752
+        hybridColumnContainer.style.height = CssLength.px(752)
+        hybridColumnLayout.columnsRow.style.height = CssLength.px(752)
 
         val primaryStage = buildPrimaryViewportStage()
         addColumn(id = "primary", title = "Now Playing", weight = 1.8f, component = primaryStage)

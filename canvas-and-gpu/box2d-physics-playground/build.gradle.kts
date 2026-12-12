@@ -1,5 +1,5 @@
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
     id("com.nexustools.knode.jest")
 }
@@ -55,6 +55,7 @@ genericui {
     extensions {
         box2d()
         canvas2d()
+        engine2d()
         dsl()
     }
     sourceSets {

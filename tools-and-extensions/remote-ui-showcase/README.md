@@ -1,46 +1,95 @@
 # Remote GenericUI Showcase (`examples/tools-and-extensions/remote-ui-showcase`)
 
-`Remote UI Showcase` is a standalone Kotlin Multiplatform example demonstrating **component-level Remote GenericUI** over TCP, TLS, IPC, WebSocket, and In-Memory loopback across all 9 GenericUI backends using real native UI components—**without pixel/framebuffer or surface video transmission**.
+`Remote UI Showcase` is a standalone Kotlin Multiplatform example demonstrating **component-level Remote GenericUI** over TCP, TLS, IPC, WebSocket, and In-Memory loopback across all **10 GenericUI backends** (`swing`, `windows`, `macos`, `gtk`, `kde`, `curses`, `android`, `ios`, `ipados`, and `web`) using real native UI components—**without pixel/framebuffer or surface video transmission**.
 
 ---
 
 ## Architecture & Key Features
 
-1. **Standard `FragmentHostFragment` $\rightarrow$ `RemoteConnectFragment` $\rightarrow$ `RemoteFragment` Handoff**:
+1. **Standard `FragmentHostFragment` -> `RemoteConnectFragment` -> `RemoteFragment` Handoff**:
    - `RemoteShowcaseApp` (`@AppApplication` extending `FragmentApplication`) installs `RemoteExtension`, `Canvas2DRemoteExtension`, `Canvas3DRemoteExtension`, `SvgRemoteExtension`, and `MediaRemoteExtension`, and hosts `RemoteShowcaseHostFragment`.
    - `RemoteShowcaseHostFragment` (`@MainAppFragment`) wraps a `FragmentHostFragment` with `RemoteConnectFragment` as its initial root lobby.
-   - Connecting (or triggering Quick Local Loopback via `connectAndPush(...)`) pushes `RemoteFragment` onto `FragmentHostFragment`, where `RemoteFragment` automatically takes over the main window chrome (`hostingWindow`, `attachedWindow`, `setTitleBar`, `setMenuBar`, `setNavBar`, `setBottomNavigationBar`, `setFullscreen`) purely through the standard `Fragment` lifecycle with no special takeover configuration property—and cleanly releases chrome on `popBackStack()` / `onDestroy()`.
+   - Connecting (or triggering Quick Local Loopback via `connectAndPush(...)`) pushes `RemoteFragment` onto `FragmentHostFragment`, where `RemoteFragment` takes over window chrome (`TitleBar`, `MenuBar`, `Navbar`, `BottomNavigationBar`, `fullscreen`) through the standard `Fragment` lifecycle and cleanly releases chrome on `popBackStack()` / `onDestroy()`.
 
-2. **Native `TitleCapabilities` Chrome Relay (`RemoteClientCapabilitiesSnapshot`)**:
-   - On connection, `RemoteClientCapabilitiesSnapshot` captures the host platform's viewport metrics, supported extensions, and all 26 `TitleCapabilities` fields (`supportsCustomTitleBar`, `supportsCustomComponents`, `supportsLeadingComponents`, `supportsCenterComponents`, `supportsTrailingComponents`, `supportsEmbeddedMenuBar`, `supportsNavbarMenuBar`, `titleBarRendersAsNavbar`, `menuBarRendersAsNavbar`, `usesNativeOverlayTitleBarControls`, etc.).
-   - `RemoteShowcaseServerFactory` constructs a `RemoteUiServer` (supporting `RemoteTransportKind.IN_MEMORY` and `RemoteTransportKind.TCP`) whose remote `Fragment` binds a native `TitleBar`, `MenuBar`, and `Navbar`, adapting automatically to the client's native chrome capabilities.
+2. **Native `TitleCapabilities` Chrome & Theme Relay (`RemoteClientCapabilitiesSnapshot`)**:
+   - On connection, `RemoteClientCapabilitiesSnapshot` captures the client viewport dimensions, supported extensions, and all `TitleCapabilities` fields.
+   - `RemoteShowcaseServerFactory` constructs a `RemoteUiServer` (`RemoteTransportKind.IN_MEMORY` or `RemoteTransportKind.TCP`) whose remote `Fragment` binds a native `TitleBar`, `MenuBar`, and `Navbar`, while `RemoteApplicationNativeImpl` propagates `ThemeMode`, accent colors, and stylesheets across the wire.
 
-3. **Component-Level Remote Vector & Media Streaming (`canvas2d:remote`, `svg:remote`, `canvas3d:remote`, `media:remote`)**:
-   - Interactive controls (`TextField`, `CheckBox`, `Button`, `Text`) synchronize state and callbacks bidirectionally over binary frames.
-   - `Canvas2DRemoteExtension` (`canvas2d:remote`) streams vector draw commands (`Canvas2D` telemetry bar chart rendered directly on the client canvas) alongside live `Svg` scene graph updates (`SvgRemoteExtension`), `Canvas3DRemoteExtension`, and `MediaRemoteExtension`.
-
----
-
-## Source Layout (1 Class Per `.kt` File)
-
-- `src/commonMain/kotlin/com/nexustools/genericui/examples/remoteshowcase/`
-  - [`RemoteShowcaseApp.kt`](./src/commonMain/kotlin/com/nexustools/genericui/examples/remoteshowcase/RemoteShowcaseApp.kt) — `@AppApplication` entry point installing remote extensions and `styles.scss`.
-  - [`RemoteShowcaseHostFragment.kt`](./src/commonMain/kotlin/com/nexustools/genericui/examples/remoteshowcase/RemoteShowcaseHostFragment.kt) — `@MainAppFragment` hosting `FragmentHostFragment`, `RemoteConnectFragment`, and embedded loopback `RemoteUiServer`.
-  - [`RemoteShowcaseServerFactory.kt`](./src/commonMain/kotlin/com/nexustools/genericui/examples/remoteshowcase/RemoteShowcaseServerFactory.kt) — Factory for in-memory & TCP `RemoteUiServer` workspaces with `TitleBar`, `MenuBar`, `Navbar`, `Canvas2D`, and `Svg`.
-- `src/commonTest/kotlin/com/nexustools/genericui/examples/remoteshowcase/`
-  - [`RemoteUiShowcaseJestTest.kt`](./src/commonTest/kotlin/com/nexustools/genericui/examples/remoteshowcase/RemoteUiShowcaseJestTest.kt) — `JestElectricRunner` suite verifying `FragmentHostFragment` $\rightarrow$ `RemoteFragment` handoff, `TitleCapabilities` chrome sync, `Canvas2D` + `Svg` rendering, interactive callbacks, and back-stack teardown.
+3. **Component-Level Remote Vector, Controls, & Media Streaming (`canvas2d:remote`, `svg:remote`, `canvas3d:remote`, `media:remote`)**:
+   - Interactive controls (`Button`, `TextField`, `CheckBox`, `Select`, `MenuItem`, `Text`) synchronize state patches and callbacks bidirectionally over `RemoteFrameCodec` / `RemoteMessageCodec` binary frames with token validation and malformed-packet resilience.
+   - `Canvas2DRemoteExtension` (`canvas2d:remote`) streams vector draw commands (`Canvas2D` telemetry bar chart) alongside live `Svg` scene graph updates (`SvgRemoteExtension`), `Canvas3DRemoteExtension`, and `MediaRemoteExtension`.
 
 ---
 
-## Building & Running Tests
+## Source Layout (`1 Class Per .kt File`)
 
-From `examples/tools-and-extensions/remote-ui-showcase`:
+```text
+examples/tools-and-extensions/remote-ui-showcase/
+├── build.gradle.kts
+├── gradle.properties
+├── settings.gradle.kts
+├── README.md
+└── src/
+    ├── commonMain/
+    │   ├── kotlin/com/nexustools/genericui/examples/remoteshowcase/
+    │   │   ├── RemoteShowcaseApp.kt            # @AppApplication installing remote extensions & styles.scss
+    │   │   ├── RemoteShowcaseHostFragment.kt   # @MainAppFragment FragmentHostFragment + RemoteConnectFragment + loopback server
+    │   │   └── RemoteShowcaseServerFactory.kt  # In-memory & TCP RemoteUiServer workspace factory
+    │   └── resources/
+    │       ├── icon.svg
+    │       └── styles.scss
+    └── commonTest/
+        └── kotlin/com/nexustools/genericui/examples/remoteshowcase/
+            └── RemoteUiShowcaseJestTest.kt     # 7-pillar JestElectricRunner test suite (7 test cases)
+```
+
+---
+
+## Building & Running Across All 10 Backends
+
+From `examples/tools-and-extensions/remote-ui-showcase`, invoke the root Gradle wrapper (`../../../gradlew`):
 
 ```bash
-# Run cross-platform KJest / JestElectricRunner tests
-../../../gradlew jvmTest
-../../../gradlew mingwX64Test
+# Inspect resolved GenericUI configuration
+../../../gradlew printGenericUiConfig
 
-# Run desktop development build
-../../../gradlew developmentWindows
+# Development & Production targets
+../../../gradlew developmentSwing      ../../../gradlew productionSwing
+../../../gradlew developmentWindows    ../../../gradlew productionWindows
+../../../gradlew developmentMac        ../../../gradlew productionMac
+../../../gradlew developmentLinuxGtk   ../../../gradlew productionLinuxGtk
+../../../gradlew developmentLinuxKde   ../../../gradlew productionLinuxKde
+../../../gradlew developmentCurses     ../../../gradlew productionCurses
+../../../gradlew developmentAndroid    ../../../gradlew productionAndroid
+../../../gradlew developmentIos        ../../../gradlew productionIos
+../../../gradlew developmentIpados     ../../../gradlew productionIpados
+../../../gradlew developmentWeb        ../../../gradlew productionWeb
+```
+
+---
+
+## Running `JestElectricRunner` Tests
+
+All UI, loopback client-server protocol, state-patch synchronization, token/corrupt-packet resilience, screenshot, Android (internal `RoboElectricBootstrapMain`), and dual-runtime Web tests run via `jestElectricRunner*` tasks (producing JUnit XML under `build/test-results/`):
+
+```bash
+# Run all host-enabled JestElectricRunner suites
+../../../gradlew jestElectricRunner
+
+# Desktop JVM (Swing) & Windows Native (pass -PvisualOnWindows=false for headless)
+../../../gradlew jestElectricRunnerSwing
+../../../gradlew jestElectricRunnerWindowsX64 -PvisualOnWindows=false
+
+# Terminal Curses, macOS, & Linux (GTK4 / KDE)
+../../../gradlew jestElectricRunnerCursesJvm
+../../../gradlew jestElectricRunnerMacos
+../../../gradlew jestElectricRunnerLinux
+
+# Android (internal RoboElectricBootstrapMain + Robolectric 4.18.1 + Android SDK 37)
+../../../gradlew jestElectricRunnerAndroid
+
+# Web (Swing Alien+NJS WebView runner executing JS-IR & WasmJS selectively)
+../../../gradlew jestElectricRunnerWebJs
+../../../gradlew jestElectricRunnerWebWasmJs
+../../../gradlew jestElectricRunnerWeb
 ```

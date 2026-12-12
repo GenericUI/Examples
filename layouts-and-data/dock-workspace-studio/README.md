@@ -1,17 +1,17 @@
 # Dock Workspace Studio (`examples/layouts-and-data/dock-workspace-studio`)
 
-Demonstrates a modular creative studio workspace in `GenericUI` built with `OverlayDockWorkspaceFragment` and `DockWorkspaceFragment`, featuring `LEFT` Toolbox, `RIGHT` Properties, and `BOTTOM` Console `DockPanel`s with custom `TitleBar`s, `CENTER` `TabContainer` with `CloseableTab` document tabs, dynamic switching between `StudioWindowMode.SINGLE_WINDOW_MODE` and `StudioWindowMode.MULTI_WINDOW_MODE` (with `PanelWindow` detachment), and a floating HUD overlay panel across all 9 backends (desktop, Android/iOS/iPadOS mobile, and web).
+Demonstrates a modular creative studio workspace in `GenericUI` built with `OverlayDockWorkspaceFragment` and `DockWorkspaceFragment`, featuring `LEFT` Toolbox, `RIGHT` Properties Inspector, and `BOTTOM` Studio Console `DockPanel`s with custom `TitleBar`s and `DockHeaderAction`s, `CENTER` `TabContainer` with `CloseableTab` document tabs, dynamic switching between `StudioWindowMode.SINGLE_WINDOW_MODE` and `StudioWindowMode.MULTI_WINDOW_MODE` (with `PanelWindow` detachment), compact mobile edge-drawer adaptation, and a floating HUD overlay panel across all **10 platform backends** (Windows, macOS, GTK, KDE, Swing, Curses, Android, iOS, iPadOS, and Web JS/WasmJS).
 
 ---
 
 ## Key `GenericUI` APIs Demonstrated
 
-- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `DockWorkspaceStudioFragment` (`@MainAppFragment` extending `OverlayDockWorkspaceFragment`) and `DockWorkspaceStudioApp` (`@AppApplication` extending `FragmentApplication`) with `ThemeMode.AUTO` (`setThemeMode(ThemeMode.AUTO)`) and `StylesPrecompiledStyleSheet` (`addStyleSheet(...)`).
+- **Annotation-Driven Entry Point (`@MainAppFragment` & `@AppApplication`)**: `DockWorkspaceStudioFragment` (`@MainAppFragment` extending `OverlayDockWorkspaceFragment`) and `DockWorkspaceStudioApp` (`@AppApplication` extending `FragmentApplication`) with `ThemeMode.AUTO` (`setThemeMode(ThemeMode.AUTO)`) and compiled SCSS (`addStyleSheet(Resource.style.styles)`).
 - **`ComponentBootstrap` (`bootstrap { ... }`) & `ComponentStyle` (`style { ... }`)**: Uses `:extensions:ui:dsl` `bootstrap { ... }` and `style { ... }` builders (`BootstrapType`, `BootstrapSize`, `BorderRadiusStyle`, `ShadowElevation`, `SpacingScale`, `FontWeight`, `FlexWrap.WRAP`) with strict custom CSS class isolation.
-- **Docking & Workspace Fragments**: `OverlayDockWorkspaceFragment`, `DockWorkspaceFragment`, `DockWorkspace`, `DockArea`, `DockPanel`, `PanelWindow`, `DockPosition`, and `StudioWindowMode` (`SINGLE_WINDOW_MODE` vs. `MULTI_WINDOW_MODE`).
+- **Docking & Workspace Fragments**: `OverlayDockWorkspaceFragment`, `DockWorkspaceFragment`, `DockWorkspace`, `DockArea`, `DockPanel`, `PanelWindow`, `DockPosition`, `openMobileDockDrawer`, and `StudioWindowMode` (`SINGLE_WINDOW_MODE` vs. `MULTI_WINDOW_MODE`).
 - **Panel & Window TitleBars**: `DockPanel.setTitleBar(TitleBar)`, `TitleBar.addTrailing(...)`, and `DockHeaderAction`.
 - **Document Tabs**: `TabContainer`, `CloseableTab`, `StudioDocument`, `openDocument`, `closeDocument`, and `activateDocument`.
-- **`JestElectricRunner` Test Suite**: Full studio workspace, document tab lifecycle, window mode, and HUD overlay tests in `DockWorkspaceStudioJestTest.kt`.
+- **7-Pillar `JestElectricRunner` Suite**: Comprehensive multiplatform coverage in `DockWorkspaceStudioJestTest.kt` (shell & remount lifecycle, dock/undock/collapse/expand, HUD overlay & window-mode switching, tools & closing-last-tab edge cases, `LIGHT`/`DARK`/`AUTO` themes & compact drawers, `160x120` screenshot pixel deltas, and Android `roboElectricBridge` qualifiers/view tree).
 
 ---
 
@@ -34,19 +34,20 @@ examples/layouts-and-data/dock-workspace-studio/
     │       └── styles.scss
     └── commonTest/
         └── kotlin/com/nexustools/genericui/examples/dockstudio/
-            └── DockWorkspaceStudioJestTest.kt   # Cross-platform JestElectricRunner test suite
+            └── DockWorkspaceStudioJestTest.kt   # 7-pillar JestElectricRunner test suite
 ```
 
 ---
 
-## Phase 4 Single-`commonMain` Configuration & Code
+## Configuration & Entrypoint
 
 ### `build.gradle.kts`
 
 ```kotlin
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
+    id("com.nexustools.knode.jest")
 }
 
 genericui {
@@ -91,7 +92,7 @@ class DockWorkspaceStudioFragment : OverlayDockWorkspaceFragment(
         addDockPanel(toolboxPanel, DockPosition.LEFT)
         addDockPanel(propertiesPanel, DockPosition.RIGHT)
         addDockPanel(consolePanel, DockPosition.BOTTOM)
-        registerOverlayPanel(hudOverlayPanel, DockPosition.FLOATING, xOffsetPx = 280, yOffsetPx = 64)
+        registerOverlayPanel(hudOverlayPanel, DockPosition.BOTTOM, xOffsetPx = 280, yOffsetPx = 64)
         // Opens initial StudioDocument tabs and wires Single/Multi-Window mode switching
     }
 }
@@ -99,7 +100,7 @@ class DockWorkspaceStudioFragment : OverlayDockWorkspaceFragment(
 
 ---
 
-## Building & Running Across All 9 Backends
+## Building & Running Across Backends
 
 From `examples/layouts-and-data/dock-workspace-studio`, invoke the root Gradle wrapper (`../../../gradlew`):
 
@@ -130,16 +131,24 @@ From `examples/layouts-and-data/dock-workspace-studio`, invoke the root Gradle w
 
 ## Running the `JestElectricRunner` Test Suite
 
+All tests run via the unified `jestElectricRunner*` Gradle tasks (emitting JUnit XML to `build/test-results/<taskName>/`):
+
 ```bash
-# Headless JVM / Swing test suite
-../../../gradlew jvmTest
+# Run all host-enabled JestElectricRunner targets
+../../../gradlew jestElectricRunner
 
-# Native Windows test suite
-../../../gradlew mingwX64Test
+# Desktop JVM (Swing)
+../../../gradlew jestElectricRunnerSwing
 
-# Live Visual Win32 Window Test Runner on Windows
-../../../gradlew windowsVisualTest
+# Native Windows (headless or live visual Win32 window)
+../../../gradlew jestElectricRunnerWindowsX64
+../../../gradlew jestElectricRunnerWindowsX64 -PvisualOnWindows=true
 
-# Web (JS / WasmJS) tests
-../../../gradlew jsTest wasmJsTest
+# Android (internal RoboElectricBootstrapMain + Robolectric 4.18.1 + Android SDK 37)
+../../../gradlew jestElectricRunnerAndroid
+
+# Web (JS-IR & Kotlin/Wasm via Swing WebView runner)
+../../../gradlew jestElectricRunnerWebJs
+../../../gradlew jestElectricRunnerWebWasmJs
+../../../gradlew jestElectricRunnerWeb
 ```

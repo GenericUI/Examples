@@ -1,5 +1,5 @@
 plugins {
-    id("com.android.kotlin.multiplatform.library") version "9.1.1"
+    id("com.android.kotlin.multiplatform.library") version "9.5.3"
     id("com.nexustools.genericui")
     id("com.nexustools.knode.jest")
 }
@@ -13,7 +13,7 @@ genericui {
         name = "MDI Component & Live SCSS Showcase"
         version = "1.0.0"
         vendor = "NexusTools"
-        description = "Interactive Multi-Document Interface (MDI) component gallery and live SCSS stylesheet editor powered by GenericUI across all 9 backends."
+        description = "Interactive Multi-Document Interface (MDI) component gallery and live SCSS stylesheet editor powered by GenericUI across all 10 backends."
     }
     window {
         title = "GenericUI — MDI Component & Live SCSS Stylesheet Showcase"
@@ -33,7 +33,7 @@ genericui {
             windowTitle = "GenericUI — MDI Component & Live SCSS Stylesheet Showcase"
             appVersion = "1.0.0"
             vendor = "NexusTools"
-            description = "Interactive Multi-Document Interface (MDI) component gallery and live SCSS stylesheet editor powered by GenericUI across all 9 backends."
+            description = "Interactive Multi-Document Interface (MDI) component gallery and live SCSS stylesheet editor powered by GenericUI across all 10 backends."
             icon = "src/commonMain/resources/icon.svg"
             webIcon = "src/commonMain/resources/icon.svg"
             linuxIcon = "src/commonMain/resources/icon.svg"
@@ -43,7 +43,7 @@ genericui {
             allowInstallAsWebApp = true
             name = "GenericUI MDI Component & Live SCSS Showcase"
             shortName = "MdiScssLab"
-            description = "Interactive Multi-Document Interface (MDI) component gallery and live SCSS stylesheet editor powered by GenericUI across all 9 backends."
+            description = "Interactive Multi-Document Interface (MDI) component gallery and live SCSS stylesheet editor powered by GenericUI across all 10 backends."
             display = "standalone"
             backgroundColor = "#0B0F19"
             themeColor = "#FF2A6D"
@@ -61,6 +61,8 @@ genericui {
     testing {
         enabled = true
         visualOnWindows = true
+        testTimeoutSeconds = 1200L
+        perTestTimeoutMs = 240_000L
     }
     styles {
         compileSass = true
