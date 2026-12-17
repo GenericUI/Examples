@@ -42,14 +42,115 @@
     padding: 0;
   }
 
-  .browser-desktop-toolbar,
-  .browser-mobile-toolbar {
+  .browser-desktop-toolbar {
     width: 100%;
     flex-grow: 1;
     align-items: center;
     gap: 8px;
     padding: 4px 8px;
     margin: 0;
+    background-color: transparent;
+  }
+
+  &.browser-apple-glass {
+    .gui-tab-navbar--chromium,
+    .browser-bookmarks-bar {
+      background-color: transparent;
+    }
+  }
+
+  .browser-ios-compact-capsule {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    min-width: 120px;
+    height: 44px;
+    border-radius: 999px;
+    padding: 0 8px;
+  }
+
+  .browser-ios-compact-capsule-row,
+  .browser-android-compact-pill-row {
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .browser-ios-compact-back-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 999px;
+    padding: 0;
+  }
+
+  .browser-ios-compact-menu-btn,
+  .browser-ios-compact-reload-btn,
+  .browser-android-compact-site-info-btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    border-radius: 999px;
+    padding: 0;
+    background-color: transparent;
+    border: none;
+  }
+
+  .browser-android-compact-icon-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 999px;
+    padding: 0;
+    background-color: transparent;
+    border: none;
+  }
+
+  .browser-android-compact-pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    min-width: 100px;
+    height: 40px;
+    border-radius: 999px;
+    padding: 0 8px 0 6px;
+    background-color: #f1f3f4;
+    color: #202124;
+    border: 1px solid rgba(60, 64, 67, 0.14);
+
+    &:focus,
+    &:focus-within,
+    &.browser-omnibox-focused {
+      background-color: #ffffff;
+      border: 2px solid #1a73e8;
+    }
+  }
+
+  .browser-compact-url-centered {
+    .wysiwyg-field-display {
+      justify-content: center;
+    }
+  }
+
+  .browser-compact-url-ellipsis {
+    .wysiwyg-field-display {
+      justify-content: flex-start;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .wysiwyg-run {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 
   .browser-toolbar-group {
@@ -335,8 +436,14 @@
   .browser-newtab-page {
     width: 100%;
     height: 100%;
-    padding: 28px 24px;
+    padding: 0;
     background-color: #f8f9fa;
+  }
+
+  .browser-newtab-content {
+    width: 100%;
+    min-height: 100%;
+    padding: 28px 24px;
   }
 
   .browser-newtab-card {
@@ -416,12 +523,6 @@
     background-color: #ffffff;
     border: 1px solid #dadce0;
   }
-
-  .browser-mobile-bottom-nav {
-    padding: 6px 12px;
-    background-color: #ffffff;
-    border-top: 1px solid rgba(0, 0, 0, 0.1);
-  }
 }
 
 [data-bs-theme="dark"] .genericui-browser-root,
@@ -440,6 +541,19 @@
   .gui-tab-navbar--chromium {
     background-color: #35363a;
     border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .browser-android-compact-pill {
+    background-color: #202124;
+    color: #e8eaed;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+
+    &:focus,
+    &:focus-within,
+    &.browser-omnibox-focused {
+      background-color: #202124;
+      border: 2px solid #8ab4f8;
+    }
   }
 
   .browser-omnibox-pill {
@@ -593,10 +707,5 @@
     background-color: #292a2d;
     border: 1px solid #3c4043;
     color: #e8eaed;
-  }
-
-  .browser-mobile-bottom-nav {
-    background-color: #292a2d;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
   }
 }

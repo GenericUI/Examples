@@ -3,6 +3,7 @@ package com.nexustools.genericui.examples.browser
 import com.nexustools.genericui.component.fragment.AppApplication
 import com.nexustools.genericui.component.shell.FragmentApplication
 import com.nexustools.genericui.component.system.PreferenceStore
+import com.nexustools.genericui.core.GenericUI
 import com.nexustools.genericui.examples.browser.res.GeneratedResourceRegistry
 import com.nexustools.genericui.examples.browser.res.Resource
 import com.nexustools.genericui.geometry.Size
@@ -31,7 +32,9 @@ class GenericUIBrowserApp(
         setThemeMode(GeneratedResourceRegistry.DEFAULT_THEME_MODE)
         addStyleSheet(Resource.style.styles)
         setDefaultMainWindowGeometry(1200, 800)
-        mainWindow.setWindowSize(Size(1200, 800))
+        if (GenericUI.activeFactory?.backendTarget?.isMobile != true) {
+            mainWindow.setWindowSize(Size(1200, 800))
+        }
 
         val titleBar = TitleBar(
             embedMenuBar = false,

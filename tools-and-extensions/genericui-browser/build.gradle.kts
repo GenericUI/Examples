@@ -60,6 +60,19 @@ genericui {
     backends {
         all()
     }
+    android {
+        manifest {
+            permissions(
+                "android.permission.INTERNET",
+                "android.permission.ACCESS_NETWORK_STATE"
+            )
+            usesCleartextTraffic = true
+            activityDefaults {
+                windowSoftInputMode = "adjustResize"
+                configChanges = "orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density"
+            }
+        }
+    }
     extensions {
         webView {
             enableMedia = true

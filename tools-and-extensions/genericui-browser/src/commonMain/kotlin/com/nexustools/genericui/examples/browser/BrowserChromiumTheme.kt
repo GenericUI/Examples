@@ -6,8 +6,14 @@ import com.nexustools.genericui.component.layout.styled.StyledContainer
 import com.nexustools.genericui.component.shell.Application
 import com.nexustools.genericui.core.GenericUI
 import com.nexustools.genericui.enums.bootstrap.BorderRadiusStyle
+import com.nexustools.genericui.enums.bootstrap.DisplayMode
+import com.nexustools.genericui.enums.bootstrap.JustifyContent
+import com.nexustools.genericui.enums.bootstrap.OverflowBehavior
+import com.nexustools.genericui.enums.bootstrap.TextOverflow
 import com.nexustools.genericui.enums.css.CssBorderStyle
 import com.nexustools.genericui.enums.css.CssCursor
+import com.nexustools.genericui.enums.css.CssWhiteSpace
+import com.nexustools.genericui.enums.ui.GlassSurfaceStyle
 import com.nexustools.genericui.enums.ui.ThemeMode
 import com.nexustools.genericui.ext.wysiwyg.WysiwygField
 import com.nexustools.genericui.style.color.RgbaColor
@@ -150,7 +156,9 @@ internal object BrowserChromiumTheme {
     fun styleOmniboxField(
         field: WysiwygField,
         palette: Palette,
-        fontSizePx: Float = 13.5f
+        fontSizePx: Float = 13.5f,
+        centeredDisplay: Boolean = false,
+        ellipsisUnfocused: Boolean = false
     ) {
         field.style.apply {
             backgroundColor = RgbaColor.TRANSPARENT
@@ -169,7 +177,120 @@ internal object BrowserChromiumTheme {
             fontSize = CssLength.px(fontSizePx)
             padding = CssEdgeLengths.ZERO
         }
+        field.displayRow.bootstrap.justifyContent = if (centeredDisplay) {
+            JustifyContent.CENTER
+        } else {
+            JustifyContent.START
+        }
+        field.displayRow.style.apply {
+            justifyContent = if (centeredDisplay) JustifyContent.CENTER else JustifyContent.START
+            overflow = OverflowBehavior.HIDDEN
+            if (ellipsisUnfocused) {
+                textOverflow = TextOverflow.ELLIPSIS
+                whiteSpace = CssWhiteSpace.NOWRAP
+            }
+        }
+        if (centeredDisplay) {
+            field.addClass("browser-compact-url-centered")
+        } else {
+            field.removeClass("browser-compact-url-centered")
+        }
+        if (ellipsisUnfocused) {
+            field.addClass("browser-compact-url-ellipsis")
+        } else {
+            field.removeClass("browser-compact-url-ellipsis")
+        }
         field.refreshDisplay()
+    }
+
+    fun styleLiquidGlassCapsuleButton(
+        button: StyledButton,
+        palette: Palette,
+        isApple: Boolean,
+        sizePx: Int = 44
+    ) {
+        button.glassSurfaceStyle = GlassSurfaceStyle.REGULAR
+        button.glassSurfaceCornerRadiusPx = 999f
+        button.isFloatingGlassChrome = true
+        button.style.apply {
+            width = CssLength.px(sizePx)
+            height = CssLength.px(sizePx)
+            minWidth = CssLength.px(sizePx)
+            minHeight = CssLength.px(sizePx)
+            flexShrink = 0f
+            padding = CssEdgeLengths.ZERO
+            margin = CssEdgeLengths.ZERO
+            borderRadius = CssCornerRadii.px(999)
+            setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
+            backgroundColor = if (isApple) RgbaColor.TRANSPARENT else palette.tonalSurface
+            color = palette.textPrimary
+            cursor = CssCursor.POINTER
+        }
+    }
+
+    fun styleLiquidGlassUrlCapsule(
+        capsule: StyledContainer,
+        palette: Palette,
+        isApple: Boolean,
+        focused: Boolean = false,
+        heightPx: Int = 44
+    ) {
+        capsule.bootstrap.display = DisplayMode.FLEX
+        capsule.bootstrap.borderRadius = BorderRadiusStyle.PILL
+        capsule.glassSurfaceStyle = GlassSurfaceStyle.REGULAR
+        capsule.glassSurfaceCornerRadiusPx = 999f
+        capsule.isFloatingGlassChrome = true
+        capsule.style.apply {
+            backgroundColor = when {
+                isApple -> RgbaColor.TRANSPARENT
+                focused -> palette.omniboxFocusSurface
+                else -> palette.omniboxSurface
+            }
+            color = palette.textPrimary
+            if (isApple && !focused) {
+                setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
+            } else {
+                setBorder(
+                    CssLength.px(if (focused) 2 else 1),
+                    CssBorderStyle.SOLID,
+                    if (focused) palette.omniboxFocusBorder else palette.omniboxBorder
+                )
+            }
+            borderRadius = CssCornerRadii.px(999)
+            minWidth = CssLength.px(120)
+            height = CssLength.px(heightPx)
+            minHeight = CssLength.px(heightPx)
+            padding = CssEdgeLengths.px(0, 8, 0, 8)
+            flexGrow = 1f
+        }
+    }
+
+    fun styleCompactTonalUrlPill(
+        pill: StyledContainer,
+        palette: Palette,
+        focused: Boolean = false,
+        heightPx: Int = 40
+    ) {
+        pill.bootstrap.display = DisplayMode.FLEX
+        pill.bootstrap.borderRadius = BorderRadiusStyle.PILL
+        pill.glassSurfaceStyle = GlassSurfaceStyle.NONE
+        pill.glassSurfaceCornerRadiusPx = null
+        pill.isFloatingGlassChrome = false
+        pill.style.apply {
+            backgroundColor = if (focused) palette.omniboxFocusSurface else palette.omniboxSurface
+            color = palette.textPrimary
+            if (focused) {
+                setBorder(CssLength.px(2), CssBorderStyle.SOLID, palette.omniboxFocusBorder)
+            } else {
+                setBorder(CssLength.px(1), CssBorderStyle.SOLID, palette.omniboxBorder)
+            }
+            borderRadius = CssCornerRadii.px(999)
+            minWidth = CssLength.px(100)
+            height = CssLength.px(heightPx)
+            minHeight = CssLength.px(heightPx)
+            padding = CssEdgeLengths.px(0, 8, 0, 6)
+            flexGrow = 1f
+        }
     }
 
     fun styleBookmarkStarButton(

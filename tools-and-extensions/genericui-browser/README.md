@@ -1,6 +1,6 @@
 # GenericUIBrowser (`examples/tools-and-extensions/genericui-browser`)
 
-`GenericUIBrowser` is a standalone Kotlin Multiplatform browser application built on [`TabbedFragment`](../../../common/src/commonMain/kotlin/com/nexustools/genericui/component/fragment/helper/TabbedFragment.kt) (`TabbedChromeMode.AUTO`, `TabbedChromeStyle.CHROMIUM`), `:extensions:ui:webview` ([`WebView`](../../../extensions/ui/webview/src/commonMain/kotlin/com/nexustools/genericui/ext/webview/WebView.kt)), `:extensions:ui:webviewdevtools` ([`WebViewDevToolsHost`](../../../extensions/ui/webviewdevtools/src/commonMain/kotlin/com/nexustools/genericui/ext/webviewdevtools/WebViewDevToolsHost.kt)), and `:extensions:ui:wysiwyg` ([`WysiwygField`](../../../extensions/ui/wysiwyg/src/commonMain/kotlin/com/nexustools/genericui/ext/wysiwyg/WysiwygField.kt)) across all **10 GenericUI backends** (desktop Windows, macOS, Linux GTK, Linux KDE, JVM Swing; terminal Curses; mobile Android, iOS, iPadOS; and Web JS / WasmJS).
+`GenericUIBrowser` is a standalone Kotlin Multiplatform browser application built on [`TabbedFragment`](../../../common/src/commonMain/kotlin/com/nexustools/genericui/component/fragment/helper/TabbedFragment.kt) (`TabbedChromeMode.HYBRID`, `TabbedChromeStyle.CHROMIUM`), `:extensions:ui:webview` ([`WebView`](../../../extensions/ui/webview/src/commonMain/kotlin/com/nexustools/genericui/ext/webview/WebView.kt)), `:extensions:ui:webviewdevtools` ([`WebViewDevToolsHost`](../../../extensions/ui/webviewdevtools/src/commonMain/kotlin/com/nexustools/genericui/ext/webviewdevtools/WebViewDevToolsHost.kt)), and `:extensions:ui:wysiwyg` ([`WysiwygField`](../../../extensions/ui/wysiwyg/src/commonMain/kotlin/com/nexustools/genericui/ext/wysiwyg/WysiwygField.kt)) across all **10 GenericUI backends** (desktop Windows, macOS, Linux GTK, Linux KDE, JVM Swing; terminal Curses; mobile Android, iOS, iPadOS; and Web JS / WasmJS).
 
 ---
 
@@ -11,14 +11,16 @@
    - Submitting a URL or search query from either the top omnibox or the New Tab search field normalizes the address (`https://...`, `http://...`, `file://...`, `about:...`, or configured search URL) and opens/navigates a tab backed by `:extensions:ui:webview` `WebView`.
    - Closing all tabs cleanly returns to 0 open pages and the Default Search / New Tab view.
 
-2. **Chromium Omnibox `[SiteSettings | WysiwygField | ☆/★]` + `⋮` & Adaptive Desktop/Mobile Chrome**:
-   - **Desktop Mode (`TabbedChromeMode.DESKTOP_BROWSER_TABS`, width >= 700 px)**:
-     - Titlebar-aware Chromium tab strip with tab search, per-tab close (`×`), and `+` new-tab button.
-     - Navigation & unified pill omnibox toolbar: `[←] [→] [↻] [⌂] [ⓘ SiteInfo | WysiwygField (ChromiumUrlSyntaxStyler) | ☆/★ Bookmark] [⋮ Overflow Menu]`.
+2. **Chromium Omnibox `[SiteSettings | WysiwygField | ☆/★]` + `⋮` & Adaptive Hybrid Desktop/Mobile Chrome**:
+   - **Expanded Mode (`TabbedChromeMode.DESKTOP_BROWSER_TABS`, width >= 700 dp / iPadOS / Desktop)**:
+     - Titlebar-aware Chromium tab strip with tab search, per-tab close (`×`), and `+` new-tab button (with Apple 26+ Liquid Glass chrome transparency when `glassChromeOnApple = true`).
+     - Navigation & unified pill omnibox toolbar (`desktopToolbarRow`): `[←] [→] [↻] [⌂] [ⓘ SiteInfo | WysiwygField (ChromiumUrlSyntaxStyler) | ☆/★ Bookmark] [⋮ Overflow Menu]`.
      - Clicking `ⓘ` (`siteInfoButton`) opens `BrowserSiteInfoPopover` showing connection/TLS security (`BrowserSiteInfoState`), per-origin site permissions (`Cookies`, `JavaScript`, `Camera`, `Microphone`, `Location`, `Notifications`), `Clear site data`, `Reload`, and `Inspect / Developer Tools`.
      - Clicking `⋮` (`browserMenuButton`) opens `browserOverflowMenu` (`ContextMenu`) with Bookmarks, History, Developer Tools, Theme mode, View, and Settings.
-   - **Mobile Mode (`TabbedChromeMode.MOBILE_SWITCHER_PILL`, width < 700 px or mobile targets)**:
-     - Compact bar with `[⌂] [ⓘ | WysiwygField | ☆/★] [[N] Tab Counter Badge] [⋮]` and interactive **Mobile Tab Switcher** overview.
+   - **Collapsed iOS / iPadOS Slide Over Mode (`CompactChromePlacement.BOTTOM`)**:
+     - Bottom floating 3-capsule Liquid Glass chrome (`[ < ] [ ≡ host ↻ ] [ ❐ ]`) via `TabbedFragment.setCompactTabNavbar(...)` and `TabbedFragment.compactTabSelectorButton`, with zero top bar.
+   - **Collapsed Android / Folded Foldable Mode (`CompactChromePlacement.TOP`)**:
+     - Top docked compact Chrome bar (`[ ⌂ ] [ 🎚 url ] [ [N] ] [ ⋮ ]`) via `TabbedFragment.setCompactTabNavbar(...)` and `TabbedFragment.compactTabSelectorButton`.
 
 3. **Integrated Developer Tools (`webviewdevtools`), CSS Media L4, & Shadow DOM**:
    - `BrowserTabPageFragment` wraps `WebView` inside `WebViewDevToolsHost` (`DevToolsDockMode.HIDDEN` / `RIGHT` / `BOTTOM` / `DETACHED_WINDOW`, `DevToolsPanelTab`) with right-click DOM inspection (`webViewContextMenu`) and keyboard shortcuts (`F12`, `Ctrl+Shift+I`, `Ctrl+Shift+C`).
@@ -28,8 +30,8 @@
    - Bookmarks export/import via [`WritableByteBuffer`](../../../lib/knode/extensions/binarycodecs/src/commonMain/kotlin/com/nexustools/knode/codecs/WritableByteBuffer.kt) and [`ReadableByteBuffer`](../../../lib/knode/extensions/binarycodecs/src/commonMain/kotlin/com/nexustools/knode/codecs/ReadableByteBuffer.kt).
    - Session preferences (`BrowserSessionState`) and bookmarks persisted via [`PreferenceStore`](../../../common/src/commonMain/kotlin/com/nexustools/genericui/component/system/PreferenceStore.kt) and `BinaryJson`.
 
-5. **7-Pillar `JestElectricRunner` Test Suite**:
-   - Covers empty-start shell & desktop/mobile `MOBILE_SWITCHER_PILL` `[N]` + overlay via `configurePlatformDisplay`, omnibox URL normalization & back/forward history, bookmarks/history/`PreferenceStore` persistence, `TitleBar` tab-strip embedding & favicons, overflow menu & `Settings` `Label.target` bindings, `WebView` JS bridge + `ThemeMode` sync + `DevToolsHost`, `ChromiumUrlSyntaxStyler` + `BrowserSiteInfoPopover`, compact `160x120` theme visual diffs, and Android `roboElectricBridge` verification in [`GenericUIBrowserJestTest.kt`](src/commonTest/kotlin/com/nexustools/genericui/examples/browser/GenericUIBrowserJestTest.kt).
+5. **`JestElectricRunner` Test Suite**:
+   - Covers empty-start shell, hybrid desktop/iOS/Android/foldable/iPadOS responsive chrome, bottom 3-capsule Liquid Glass (`[ < ] [ ≡ host ↻ ] [ ❐ ]`), top docked Android bar (`[ ⌂ ] [ 🎚 url ] [ [N] ] [ ⋮ ]`), Apple underscroll (`ScrollView` + edge-to-edge `WebView`), omnibox URL normalization & back/forward history, bookmarks/history/`PreferenceStore` persistence, `TitleBar` tab-strip embedding & favicons, overflow menu & `Settings` `Label.target` bindings, `WebView` JS bridge + `ThemeMode` sync + `DevToolsHost`, `ChromiumUrlSyntaxStyler` + `BrowserSiteInfoPopover`, compact `160x120` theme visual diffs, and Android `roboElectricBridge` verification in [`GenericUIBrowserJestTest.kt`](src/commonJestElectricRunner/kotlin/com/nexustools/genericui/examples/browser/GenericUIBrowserJestTest.kt).
 
 ---
 
@@ -58,9 +60,9 @@ examples/tools-and-extensions/genericui-browser/
     │   └── resources/
     │       ├── icon.svg
     │       └── styles.scss
-    └── commonTest/
+    └── commonJestElectricRunner/
         └── kotlin/com/nexustools/genericui/examples/browser/
-            └── GenericUIBrowserJestTest.kt  # Cross-platform 7-pillar JestElectricRunner test suite
+            └── GenericUIBrowserJestTest.kt  # Cross-platform JestElectricRunner test suite
 ```
 
 ---

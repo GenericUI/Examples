@@ -7,6 +7,7 @@ import com.nexustools.genericui.component.form.SelectOption
 import com.nexustools.genericui.component.form.styled.StyledTextField
 import com.nexustools.genericui.component.fragment.FragmentBundle
 import com.nexustools.genericui.component.fragment.MainAppFragment
+import com.nexustools.genericui.component.fragment.helper.CompactChromePlacement
 import com.nexustools.genericui.component.fragment.helper.TabItemSpec
 import com.nexustools.genericui.component.fragment.helper.TabbedChromeMode
 import com.nexustools.genericui.component.fragment.helper.TabbedChromeStyle
@@ -34,8 +35,9 @@ import com.nexustools.genericui.enums.bootstrap.BootstrapType
 import com.nexustools.genericui.enums.bootstrap.FlexWrap
 import com.nexustools.genericui.enums.bootstrap.FontWeight
 import com.nexustools.genericui.enums.bootstrap.JustifyContent
-import com.nexustools.genericui.enums.bootstrap.SpacingScale
 import com.nexustools.genericui.enums.css.CssBorderStyle
+import com.nexustools.genericui.enums.ui.GlassSurfaceStyle
+import com.nexustools.genericui.enums.ui.Placement
 import com.nexustools.genericui.enums.ui.ThemeMode
 import com.nexustools.genericui.ext.webview.WebViewHttpCacheConfig
 import com.nexustools.genericui.ext.wysiwyg.WysiwygEditMode
@@ -43,6 +45,8 @@ import com.nexustools.genericui.ext.wysiwyg.WysiwygField
 import com.nexustools.genericui.ext.wysiwyg.WysiwygFocusStyleMode
 import com.nexustools.genericui.image.cache.ImageCacheManager
 import com.nexustools.genericui.net.GenericUiHttpClient
+import com.nexustools.genericui.res.DataUrlCodec
+import com.nexustools.genericui.style.color.RgbaColor
 import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.style.css.CssEdgeLengths
 import com.nexustools.genericui.style.css.CssLength
@@ -56,27 +60,34 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Multi-tab Desktop and Mobile web browser extending [TabbedFragment] with
- * [TabbedChromeStyle.CHROMIUM] chrome, titlebar-aware desktop tabs, a unified Chromium
- * [WysiwygField] omnibox pill, circular [StyledButton] toolbar controls, and accessible
- * [Label.target] settings.
+ * Multi-tab Desktop, Tablet, and Mobile web browser extending [TabbedFragment] with
+ * [TabbedChromeMode.HYBRID] and [TabbedChromeStyle.CHROMIUM] chrome:
+ * - Expanded Desktop / Tablet / Unfolded Foldable / iPadOS: full Chromium horizontal tab strip +
+ *   `desktopToolbarRow` (`← → ↻ ⌂ | [ 🔒 URL ☆ ] | ⋮`) + optional `bookmarksBarRow` (with
+ *   Apple Liquid Glass transparency when `config.glassChromeOnApple` is active).
+ * - Collapsed iOS Phone / iPadOS Slide Over (`CompactChromePlacement.BOTTOM`): bottom floating
+ *   3-capsule Liquid Glass chrome (`[ < ] [ ≡ host ↻ ] [ ❐ ]`) with zero top bar.
+ * - Collapsed Android Phone / Folded Foldable (`CompactChromePlacement.TOP`): top docked compact
+ *   Chrome bar (`[ ⌂ ] [ 🎚 url ] [ [N] ] [ ⋮ ]`).
  *
  * Starts with **0 open pages** displaying a clean `GenericUI Browser` New Tab / Search landing view.
- * Submitting any URL or search query from the top omnibox or New Tab search field opens (or navigates)
+ * Submitting any URL or search query from the omnibox or New Tab search field opens (or navigates)
  * a tab powered by `:extensions:ui:webview` ([com.nexustools.genericui.ext.webview.WebView]),
  * while closing the last tab cleanly returns to 0 open pages and the Default Search / New Tab view.
  */
 @MainAppFragment(label = "GenericUIBrowser")
-class GenericUIBrowserFragment(
+open class GenericUIBrowserFragment(
     private val customPreferenceStore: PreferenceStore? = null
 ) : TabbedFragment(
     config = TabbedFragmentConfig(
-        chromeMode = TabbedChromeMode.AUTO,
+        chromeMode = TabbedChromeMode.HYBRID,
+        chromeStyle = TabbedChromeStyle.CHROMIUM,
+        compactChromePlacement = CompactChromePlacement.PLATFORM_DEFAULT,
+        glassChromeOnApple = true,
         mobileBreakpointWidthPx = 700,
         showNewTabButton = true,
         allowCloseLastTab = true,
         persistLastActiveTabKey = null,
-        chromeStyle = TabbedChromeStyle.CHROMIUM,
         showTabSearchButton = true,
         connectActiveTabToNavbar = true,
         showTitleBarWindowIcon = false
@@ -92,9 +103,14 @@ class GenericUIBrowserFragment(
     private var historySequence: Long = 0L
     private var explicitThemeOverride: ThemeMode? = null
     private var observedBrowserThemeApp: Application? = null
-    private var lastResponsiveSyncedMode: TabbedChromeMode? = null
+    private var lastResponsiveCompactState: Boolean? = null
+    private var lastResponsivePlacement: CompactChromePlacement? = null
+    private var lastBoundCompactPlacement: CompactChromePlacement? = null
+    private var lastSyncedAppleGlass: Boolean? = null
     private var lastBookmarksBarVisible: Boolean? = null
     private var lastStageEmptyVisible: Boolean? = null
+    private var isSyncingUrlFocus: Boolean = false
+    private var inFlightUrlDraft: String? = null
     private val urlSyntaxStyler: ChromiumUrlSyntaxStyler = ChromiumUrlSyntaxStyler { explicitThemeOverride }
     private val cacheClearScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val browserThemeChangeListener: (ThemeMode) -> Unit = {
@@ -135,18 +151,9 @@ class GenericUIBrowserFragment(
         addClass("browser-default-newtab-page")
     }
 
-    // --- Unified Chromium Navbar Mounted via TabbedFragment.setTabNavbar(...) ---
-    val navToolbar: VStack = VStack(gapPx = 0).apply {
-        id = "browser-nav-toolbar"
-        addClass("browser-nav-toolbar")
-        style.update {
-            width = CssLength.PERCENT_100
-            flexGrow = 1f
-        }
-    }
-
-    // --- Desktop Browser Navigation & Pill Omnibox Toolbar ---
+    // --- Desktop Browser Navigation & Pill Omnibox Toolbar (Mounted via setTabNavbar) ---
     val desktopToolbarRow: HStack = HStack(gapPx = 8).apply {
+        id = "browser-desktop-toolbar"
         bootstrap.apply {
             alignItems = AlignItems.CENTER
             justifyContent = JustifyContent.BETWEEN
@@ -156,6 +163,7 @@ class GenericUIBrowserFragment(
         style.apply {
             width = CssLength.PERCENT_100
             flexGrow = 1f
+            backgroundColor = RgbaColor.TRANSPARENT
             padding = CssEdgeLengths.px(4, 8, 4, 8)
         }
     }
@@ -251,81 +259,150 @@ class GenericUIBrowserFragment(
         id = "browser-overflow-menu"
     }
 
-    // --- Mobile Browser Navigation & Pill Omnibox Toolbar ---
-    val mobileToolbarRow: HStack = HStack(gapPx = 6).apply {
-        bootstrap.apply {
-            alignItems = AlignItems.CENTER
-            justifyContent = JustifyContent.BETWEEN
-            flexWrap = FlexWrap.NOWRAP
-        }
-        addClass("browser-mobile-toolbar")
-        style.apply {
-            width = CssLength.PERCENT_100
-            flexGrow = 1f
-            padding = CssEdgeLengths.px(4, 6, 4, 6)
-        }
+    // --- Collapsed iOS Phone / Slide Over Floating Liquid Glass Capsules (3 Capsules) ---
+    val iosCompactBackButton: StyledButton = StyledButton(
+        text = "",
+        icon = null,
+        type = null,
+        size = BootstrapSize.SM
+    ).apply {
+        id = "browser-ios-compact-back"
+        addClass("browser-ios-compact-back-btn")
+        tooltipText = "Back"
+        setImage(IOS_BACK_CHEVRON_DATA_URL, tintToTheme = true)
+        glassSurfaceStyle = GlassSurfaceStyle.REGULAR
+        glassSurfaceCornerRadiusPx = 999f
+        isFloatingGlassChrome = true
     }
-    val mobileHomeButton: StyledButton = StyledButton("⌂", type = null, size = BootstrapSize.SM).apply {
-        id = "browser-mobile-home"
-        addClass("browser-icon-btn")
-        tooltipText = "Home"
-    }
-    val mobileSiteInfoButton: StyledButton = StyledButton("ⓘ", type = null, size = BootstrapSize.SM).apply {
-        id = "browser-mobile-site-info-btn"
-        addClass("browser-site-info-btn", "browser-security-badge")
-        tooltipText = "New Tab"
-    }
-    val mobileSecurityLockBadge: StyledButton
-        get() = mobileSiteInfoButton
 
-    val mobileOmniboxField: WysiwygField = WysiwygField(
+    val iosCompactPageMenuButton: StyledButton = StyledButton(
+        text = "",
+        icon = null,
+        type = null,
+        size = BootstrapSize.SM
+    ).apply {
+        id = "browser-ios-compact-page-menu"
+        addClass("browser-ios-compact-menu-btn")
+        tooltipText = "Page menu"
+        setImage(IOS_PAGE_MENU_DATA_URL, tintToTheme = true)
+    }
+
+    val iosCompactUrlField: WysiwygField = WysiwygField(
         initialText = "",
         mode = WysiwygEditMode.PROGRAMMATIC_STYLED,
         focusStyleMode = WysiwygFocusStyleMode.PLAIN_ON_FOCUS,
         decorator = urlSyntaxStyler,
-        placeholder = "Search or enter web address"
+        placeholder = "Search or enter website"
     ).apply {
-        id = "browser-mobile-omnibox"
-        addClass("browser-omnibox-field")
+        id = "browser-ios-compact-url"
+        addClass("browser-omnibox-field", "browser-ios-compact-url-field")
         selectAllOnFocus = true
     }
-    val mobileBookmarkStarButton: StyledButton = StyledButton("☆", type = null, size = BootstrapSize.SM).apply {
-        id = "browser-mobile-bookmark-btn"
-        addClass("browser-bookmark-btn")
-        tooltipText = "Bookmark this tab"
-        isEnabled = false
+
+    val iosCompactReloadButton: StyledButton = StyledButton(
+        text = "",
+        icon = null,
+        type = null,
+        size = BootstrapSize.SM
+    ).apply {
+        id = "browser-ios-compact-reload"
+        addClass("browser-ios-compact-reload-btn")
+        tooltipText = "Reload"
+        setImage(COMPACT_RELOAD_DATA_URL, tintToTheme = true)
     }
-    val mobileOmniboxPillRow: HStack = HStack(gapPx = 4).apply {
+
+    val iosCompactCapsuleRow: HStack = HStack(gapPx = 4).apply {
         bootstrap.apply {
             alignItems = AlignItems.CENTER
             flexWrap = FlexWrap.NOWRAP
         }
-        addClass("browser-omnibox-pill-row")
+        addClass("browser-ios-compact-capsule-row")
         style.apply {
             width = CssLength.PERCENT_100
             height = CssLength.PERCENT_100
         }
     }
-    val mobileOmniboxPill: StyledContainer = StyledContainer(
-        classPrefix = "browser-omnibox-pill",
-        tagName = "genericui:omnibox-pill"
+
+    val iosCompactUrlCapsule: StyledContainer = StyledContainer(
+        classPrefix = "browser-ios-compact-capsule",
+        tagName = "genericui:ios-compact-capsule"
     ).apply {
-        id = "browser-mobile-omnibox-pill"
-        addClass("browser-omnibox-pill", "browser-mobile-omnibox-pill")
+        id = "browser-ios-compact-url-capsule"
+        addClass("browser-ios-compact-capsule")
+        glassSurfaceStyle = GlassSurfaceStyle.REGULAR
+        glassSurfaceCornerRadiusPx = 999f
+        isFloatingGlassChrome = true
+        style.flexGrow = 1f
     }
-    val mobileTabCounterBadgeButton: StyledButton = StyledButton(
-        text = "0",
+
+    // --- Collapsed Android Phone / Folded Foldable Top Docked Chrome Bar ---
+    val androidCompactHomeButton: StyledButton = StyledButton(
+        text = "",
+        icon = null,
         type = null,
         size = BootstrapSize.SM
     ).apply {
-        id = "browser-mobile-tab-count"
-        addClass("genericui-tabbed-mobile-pill", "browser-pill-action-btn")
-        style.minWidth = CssLength.px(36)
+        id = "browser-android-compact-home"
+        addClass("browser-android-compact-icon-btn")
+        tooltipText = "Home"
+        setImage(ANDROID_HOME_DATA_URL, tintToTheme = true)
     }
-    val mobileMenuButton: StyledButton = StyledButton("⋮", type = null, size = BootstrapSize.SM).apply {
-        id = "browser-mobile-menu"
-        addClass("browser-icon-btn")
+
+    val androidCompactSiteInfoButton: StyledButton = StyledButton(
+        text = "",
+        icon = null,
+        type = null,
+        size = BootstrapSize.SM
+    ).apply {
+        id = "browser-android-compact-site-info"
+        addClass("browser-android-compact-site-info-btn")
+        tooltipText = "Site settings"
+        setImage(ANDROID_SITE_SETTINGS_DATA_URL, tintToTheme = true)
+    }
+
+    val androidCompactUrlField: WysiwygField = WysiwygField(
+        initialText = "",
+        mode = WysiwygEditMode.PROGRAMMATIC_STYLED,
+        focusStyleMode = WysiwygFocusStyleMode.PLAIN_ON_FOCUS,
+        decorator = urlSyntaxStyler,
+        placeholder = "Search or type URL"
+    ).apply {
+        id = "browser-android-compact-url"
+        addClass("browser-omnibox-field", "browser-android-compact-url-field")
+        selectAllOnFocus = true
+    }
+
+    val androidCompactUrlPillRow: HStack = HStack(gapPx = 4).apply {
+        bootstrap.apply {
+            alignItems = AlignItems.CENTER
+            flexWrap = FlexWrap.NOWRAP
+        }
+        addClass("browser-android-compact-pill-row")
+        style.apply {
+            width = CssLength.PERCENT_100
+            height = CssLength.PERCENT_100
+        }
+    }
+
+    val androidCompactUrlPill: StyledContainer = StyledContainer(
+        classPrefix = "browser-android-compact-pill",
+        tagName = "genericui:android-compact-pill"
+    ).apply {
+        id = "browser-android-compact-url-pill"
+        addClass("browser-android-compact-pill")
+        style.flexGrow = 1f
+    }
+
+    val androidCompactOverflowButton: StyledButton = StyledButton(
+        text = "",
+        icon = null,
+        type = null,
+        size = BootstrapSize.SM
+    ).apply {
+        id = "browser-android-compact-overflow"
+        addClass("browser-android-compact-icon-btn")
         tooltipText = "Customize and control GenericUIBrowser"
+        setImage(ANDROID_OVERFLOW_DATA_URL, tintToTheme = true)
     }
 
     // --- Bookmarks Bar ---
@@ -440,25 +517,6 @@ class GenericUIBrowserFragment(
         addClass("browser-pill-action-btn")
     }
 
-    // --- Mobile Bottom System Navigation Bar (`|||`, `○`, `<`) ---
-    val mobileBottomNavBar: HStack = HStack(gap = SpacingScale.S4).apply {
-        bootstrap.apply {
-            alignItems = AlignItems.CENTER
-            justifyContent = JustifyContent.AROUND
-        }
-        addClass("browser-mobile-bottom-nav")
-        isVisible = false
-    }
-    val androidRecentsButton: StyledButton = StyledButton("|||", type = null, size = BootstrapSize.SM).apply {
-        addClass("browser-icon-btn")
-    }
-    val androidHomeCircleButton: StyledButton = StyledButton("○", type = null, size = BootstrapSize.SM).apply {
-        addClass("browser-icon-btn")
-    }
-    val androidBackTriangleButton: StyledButton = StyledButton("‹", type = null, size = BootstrapSize.SM).apply {
-        addClass("browser-icon-btn")
-    }
-
     init {
         addClass("genericui-browser-root")
         ensureSessionStateLoaded()
@@ -489,7 +547,9 @@ class GenericUIBrowserFragment(
             observedBrowserThemeApp = nextApp
             nextApp?.addThemeChangeListener(browserThemeChangeListener)
         }
+        syncCompactNavbarBinding()
         syncBrowserThemeVisuals()
+        syncResponsiveBrowserChrome()
     }
 
     override fun onDestroy() {
@@ -559,20 +619,18 @@ class GenericUIBrowserFragment(
         desktopToolbarRow.addChild(navLeadingGroup)
         desktopToolbarRow.addChild(omniboxGroup)
         desktopToolbarRow.addChild(navTrailingGroup)
+        setTabNavbar(desktopToolbarRow)
 
-        mobileOmniboxPillRow.addChild(mobileSiteInfoButton)
-        mobileOmniboxPillRow.addChild(mobileOmniboxField, weight = 1f)
-        mobileOmniboxPillRow.addChild(mobileBookmarkStarButton)
-        mobileOmniboxPill.addChild(mobileOmniboxPillRow)
+        iosCompactCapsuleRow.addChild(iosCompactPageMenuButton)
+        iosCompactCapsuleRow.addChild(iosCompactUrlField, weight = 1f)
+        iosCompactCapsuleRow.addChild(iosCompactReloadButton)
+        iosCompactUrlCapsule.addChild(iosCompactCapsuleRow)
 
-        mobileToolbarRow.addChild(mobileHomeButton)
-        mobileToolbarRow.addChild(mobileOmniboxPill, weight = 1f)
-        mobileToolbarRow.addChild(mobileTabCounterBadgeButton)
-        mobileToolbarRow.addChild(mobileMenuButton)
+        androidCompactUrlPillRow.addChild(androidCompactSiteInfoButton)
+        androidCompactUrlPillRow.addChild(androidCompactUrlField, weight = 1f)
+        androidCompactUrlPill.addChild(androidCompactUrlPillRow)
 
-        navToolbar.addChild(desktopToolbarRow)
-        navToolbar.addChild(mobileToolbarRow)
-        setTabNavbar(navToolbar)
+        syncCompactNavbarBinding()
 
         rebuildBookmarksBar()
         val navSlotIdx = children.indexOf(tabNavbarSlotContainer)
@@ -612,11 +670,6 @@ class GenericUIBrowserFragment(
 
         // Default Search / New Tab surface fills the stage whenever 0 tabs are open.
         stageContainer.addFillLayer(defaultNewTabSurface, zIndex = 0)
-
-        mobileBottomNavBar.addChild(androidRecentsButton)
-        mobileBottomNavBar.addChild(androidHomeCircleButton)
-        mobileBottomNavBar.addChild(androidBackTriangleButton)
-        addChild(mobileBottomNavBar)
     }
 
     private fun wireBrowserChromeEvents() {
@@ -628,6 +681,7 @@ class GenericUIBrowserFragment(
         }
 
         onActiveTabChanged = { _, _, _ ->
+            inFlightUrlDraft = null
             syncStageEmptyNewTabVisibility()
             syncOmniboxAndNavigationState()
             syncResponsiveBrowserChrome()
@@ -635,24 +689,31 @@ class GenericUIBrowserFragment(
 
         onTabOpened = {
             syncStageEmptyNewTabVisibility()
-            syncMobileTabCounterBadges()
             styleDesktopTabStrip()
         }
 
         onTabClosed = {
+            inFlightUrlDraft = null
             syncStageEmptyNewTabVisibility()
             syncOmniboxAndNavigationState()
-            syncMobileTabCounterBadges()
             styleDesktopTabStrip()
         }
 
         onMobileOverviewStateChanged = {
             syncStageEmptyNewTabVisibility()
-            syncMobileTabCounterBadges()
         }
 
         onChromeLayoutSynced = {
-            syncResponsiveBrowserChrome()
+            val isCompact = isCompactHybridChromeActive
+            val placement = resolvedCompactChromePlacement
+            if (lastResponsiveCompactState != null &&
+                (lastResponsiveCompactState != isCompact || lastResponsivePlacement != placement)
+            ) {
+                handleHybridChromeTransition(isCompact, placement)
+            } else {
+                syncCompactNavbarBinding()
+                syncResponsiveBrowserChrome()
+            }
         }
 
         defaultNewTabSurface.onSubmitQuery = { query ->
@@ -684,26 +745,74 @@ class GenericUIBrowserFragment(
         siteInfoButton.setOnClick {
             openSiteInfoPopover(siteInfoButton)
         }
+        omniboxField.onTextChanged = { updated ->
+            if (!isSyncingUrlFocus) {
+                inFlightUrlDraft = updated
+            }
+        }
         omniboxField.onFocusChanged = { focused ->
             syncOmniboxPillFocusState(omniboxPill, focused)
+            if (!focused && !isSyncingUrlFocus) {
+                inFlightUrlDraft = null
+            }
         }
         omniboxField.onSubmit = { submitted ->
+            inFlightUrlDraft = null
             navigateActiveTabTo(submitted)
         }
         bookmarkStarButton.setOnClick {
             toggleBookmarkForActiveTab()
         }
-        mobileSiteInfoButton.setOnClick {
-            openSiteInfoPopover(mobileSiteInfoButton)
+
+        iosCompactBackButton.setOnClick {
+            navigateBackInActiveTab()
         }
-        mobileOmniboxField.onFocusChanged = { focused ->
-            syncOmniboxPillFocusState(mobileOmniboxPill, focused)
+        iosCompactPageMenuButton.setOnClick {
+            openBrowserMenu(iosCompactPageMenuButton)
         }
-        mobileOmniboxField.onSubmit = { submitted ->
+        iosCompactReloadButton.setOnClick {
+            if (activeTabPageFragment?.isPageLoading == true) {
+                stopLoadingInActiveTab()
+            } else {
+                reloadActiveTab()
+            }
+        }
+        iosCompactUrlField.onTextChanged = { updated ->
+            if (!isSyncingUrlFocus) {
+                inFlightUrlDraft = updated
+            }
+        }
+        iosCompactUrlField.onFocusChanged = { focused ->
+            syncIosCompactCapsuleFocusState(focused)
+        }
+        iosCompactUrlField.onSubmit = { submitted ->
+            inFlightUrlDraft = null
             navigateActiveTabTo(submitted)
         }
-        mobileBookmarkStarButton.setOnClick {
-            toggleBookmarkForActiveTab()
+
+        androidCompactHomeButton.setOnClick {
+            navigateHomeInActiveTab()
+        }
+        androidCompactSiteInfoButton.setOnClick {
+            openSiteInfoPopover(androidCompactSiteInfoButton)
+        }
+        androidCompactUrlField.onTextChanged = { updated ->
+            if (!isSyncingUrlFocus) {
+                inFlightUrlDraft = updated
+            }
+        }
+        androidCompactUrlField.onFocusChanged = { focused ->
+            syncAndroidCompactPillFocusState(focused)
+            if (!focused && !isSyncingUrlFocus) {
+                inFlightUrlDraft = null
+            }
+        }
+        androidCompactUrlField.onSubmit = { submitted ->
+            inFlightUrlDraft = null
+            navigateActiveTabTo(submitted)
+        }
+        androidCompactOverflowButton.setOnClick {
+            openBrowserMenu(androidCompactOverflowButton)
         }
 
         siteInfoPopover.onPermissionToggled = { originKey, permKey, allowed ->
@@ -722,9 +831,6 @@ class GenericUIBrowserFragment(
 
         browserMenuButton.setOnClick {
             openBrowserMenu(browserMenuButton)
-        }
-        mobileMenuButton.setOnClick {
-            openBrowserMenu(mobileMenuButton)
         }
 
         settingsShowBookmarksCheckBox.onCheckedChanged = { checked ->
@@ -747,25 +853,6 @@ class GenericUIBrowserFragment(
         }
         settingsCloseButton.setOnClick {
             settingsPanel.isVisible = false
-        }
-
-        mobileHomeButton.setOnClick {
-            navigateHomeInActiveTab()
-        }
-        mobileTabCounterBadgeButton.setOnClick {
-            toggleMobileTabOverview()
-        }
-        androidRecentsButton.setOnClick {
-            toggleMobileTabOverview()
-        }
-        androidHomeCircleButton.setOnClick {
-            if (isMobileTabOverviewOpen) {
-                closeMobileTabOverview()
-            }
-            navigateHomeInActiveTab()
-        }
-        androidBackTriangleButton.setOnClick {
-            onBackPressed()
         }
 
         setOnKeyDown { ev ->
@@ -811,6 +898,11 @@ class GenericUIBrowserFragment(
      * Opens [siteInfoPopover] anchored to [anchor] (defaults to [siteInfoButton]) populated with [currentSiteInfoState].
      */
     fun openSiteInfoPopover(anchor: AbstractComponent = siteInfoButton) {
+        siteInfoPopover.placement = if (isCompactHybridChromeActive && resolvedCompactChromePlacement == CompactChromePlacement.BOTTOM) {
+            Placement.TOP_START
+        } else {
+            Placement.BOTTOM_START
+        }
         siteInfoPopover.toggleFor(
             anchor = anchor,
             state = currentSiteInfoState(),
@@ -835,15 +927,72 @@ class GenericUIBrowserFragment(
             pill.removeClass("browser-omnibox-focused")
         }
         val palette = BrowserChromiumTheme.resolvePalette(explicitThemeOverride)
-        val minW = if (pill === mobileOmniboxPill) 120 else 220
         BrowserChromiumTheme.styleOmniboxPill(
             pill = pill,
             palette = palette,
             focused = focused,
-            minWidthPx = minW,
+            minWidthPx = 220,
             heightPx = 34,
             horizontalPaddingPx = 6,
             flexGrow = 1f
+        )
+    }
+
+    private fun syncIosCompactCapsuleFocusState(focused: Boolean) {
+        if (focused) {
+            iosCompactUrlCapsule.addClass("browser-omnibox-focused")
+        } else {
+            iosCompactUrlCapsule.removeClass("browser-omnibox-focused")
+        }
+        iosCompactPageMenuButton.isVisible = !focused
+        iosCompactReloadButton.isVisible = !focused
+
+        val palette = BrowserChromiumTheme.resolvePalette(explicitThemeOverride)
+        BrowserChromiumTheme.styleLiquidGlassUrlCapsule(
+            capsule = iosCompactUrlCapsule,
+            palette = palette,
+            isApple = isAppleBackend(),
+            focused = focused,
+            heightPx = 44
+        )
+        BrowserChromiumTheme.styleOmniboxField(
+            field = iosCompactUrlField,
+            palette = palette,
+            fontSizePx = 15f,
+            centeredDisplay = !focused
+        )
+        if (!isSyncingUrlFocus) {
+            isSyncingUrlFocus = true
+            try {
+                if (focused) {
+                    val fullUrl = activeFullOmniboxText()
+                    val currentDraft = inFlightUrlDraft
+                    val compactHost = resolveCompactDisplayHost(fullUrl)
+                    if (currentDraft == null || currentDraft == compactHost) {
+                        iosCompactUrlField.value = fullUrl
+                    }
+                } else {
+                    inFlightUrlDraft = null
+                    iosCompactUrlField.value = resolveCompactDisplayHost(activeFullOmniboxText())
+                }
+            } finally {
+                isSyncingUrlFocus = false
+            }
+        }
+    }
+
+    private fun syncAndroidCompactPillFocusState(focused: Boolean) {
+        if (focused) {
+            androidCompactUrlPill.addClass("browser-omnibox-focused")
+        } else {
+            androidCompactUrlPill.removeClass("browser-omnibox-focused")
+        }
+        val palette = BrowserChromiumTheme.resolvePalette(explicitThemeOverride)
+        BrowserChromiumTheme.styleCompactTonalUrlPill(
+            pill = androidCompactUrlPill,
+            palette = palette,
+            focused = focused,
+            heightPx = 40
         )
     }
 
@@ -919,7 +1068,14 @@ class GenericUIBrowserFragment(
         }
 
         pageFragment.onViewportResized = { _, _ ->
-            if (resolvedChromeMode != lastResponsiveSyncedMode) {
+            val isCompact = isCompactHybridChromeActive
+            val placement = resolvedCompactChromePlacement
+            if (lastResponsiveCompactState != null &&
+                (isCompact != lastResponsiveCompactState || placement != lastResponsivePlacement)
+            ) {
+                handleHybridChromeTransition(isCompact, placement)
+            } else if (isCompact != lastResponsiveCompactState || placement != lastResponsivePlacement) {
+                syncCompactNavbarBinding()
                 syncResponsiveBrowserChrome()
             }
         }
@@ -947,7 +1103,7 @@ class GenericUIBrowserFragment(
      * Rebuilds [browserOverflowMenu] with current browser state and opens it below [anchor].
      */
     fun openBrowserMenu(anchor: AbstractComponent = browserMenuButton) {
-        buildBrowserOverflowMenu()
+        buildBrowserOverflowMenu(anchor)
         val anchorY = anchor.bounds.height.takeIf { it > 0 } ?: 30
         val hasFactory = anchor.resolveActiveFactory() != null ||
             browserOverflowMenu.resolveActiveFactory() != null ||
@@ -957,7 +1113,7 @@ class GenericUIBrowserFragment(
         }
     }
 
-    private fun buildBrowserOverflowMenu() {
+    private fun buildBrowserOverflowMenu(anchor: AbstractComponent = browserMenuButton) {
         browserOverflowMenu.clearChildren()
 
         val activePage = activeTabPageFragment
@@ -965,6 +1121,26 @@ class GenericUIBrowserFragment(
         val activeUrl = activePage?.currentUrl.orEmpty()
         val isNavigatedPage = activePage != null && !activePage.isShowingNewTabPage
         val isCurrentBookmarked = isNavigatedPage && _bookmarks.any { it.url == activeUrl }
+        val isIosPageMenu = (anchor === iosCompactPageMenuButton) ||
+            (isCompactHybridChromeActive && resolvedCompactChromePlacement == CompactChromePlacement.BOTTOM)
+
+        if (isIosPageMenu) {
+            browserOverflowMenu.addItem(
+                MenuItem(
+                    label = "Forward",
+                    shortcutText = "Alt+Right",
+                    disabled = activePage?.canGoForward != true
+                ) {
+                    navigateForwardInActiveTab()
+                }
+            )
+            browserOverflowMenu.addItem(
+                MenuItem(label = "Site Info & Permissions") {
+                    openSiteInfoPopover(anchor)
+                }
+            )
+            browserOverflowMenu.addSeparator()
+        }
 
         browserOverflowMenu.addItem(
             MenuItem(label = "New Tab", shortcutText = "Ctrl+T") {
@@ -1134,7 +1310,7 @@ class GenericUIBrowserFragment(
         val viewMenu = Menu("View")
             .addItem(
                 MenuItem("Desktop Browser Mode (1280×800)") {
-                    chromeModeOverride = null
+                    chromeModeOverride = TabbedChromeMode.DESKTOP_BROWSER_TABS
                     updateViewportSize(1280, 800)
                 }
             )
@@ -1146,7 +1322,9 @@ class GenericUIBrowserFragment(
             )
             .addItem(
                 MenuItem("Mobile Tab Switcher Overview") {
-                    chromeModeOverride = TabbedChromeMode.MOBILE_SWITCHER_PILL
+                    if (!isCompactHybridChromeActive) {
+                        chromeModeOverride = TabbedChromeMode.MOBILE_SWITCHER_PILL
+                    }
                     toggleMobileTabOverview()
                 }
             )
@@ -1521,8 +1699,102 @@ class GenericUIBrowserFragment(
         }
     }
 
+    private fun isAppleBackend(): Boolean =
+        (resolveActiveFactory() ?: GenericUI.activeFactory)?.backendTarget?.isApple == true
+
+    private fun isAppleGlassChromeActive(): Boolean =
+        config.glassChromeOnApple && isAppleBackend()
+
+    private fun activeFullOmniboxText(): String {
+        val page = activeTabPageFragment ?: return ""
+        val rawUrl = page.currentUrl
+        return if (BrowserTabPageFragment.isNewTabUrl(rawUrl)) "" else rawUrl
+    }
+
+    private fun syncCompactNavbarBinding() {
+        val placement = resolvedCompactChromePlacement
+        val expectedLeading = if (placement == CompactChromePlacement.BOTTOM) {
+            iosCompactBackButton
+        } else {
+            androidCompactHomeButton
+        }
+        val expectedCenter = if (placement == CompactChromePlacement.BOTTOM) {
+            iosCompactUrlCapsule
+        } else {
+            androidCompactUrlPill
+        }
+        val expectedTrailing = if (placement == CompactChromePlacement.BOTTOM) {
+            null
+        } else {
+            androidCompactOverflowButton
+        }
+        if (lastBoundCompactPlacement == placement &&
+            expectedLeading.parent != null &&
+            expectedCenter.parent != null &&
+            (expectedTrailing == null || expectedTrailing.parent != null)
+        ) {
+            return
+        }
+        lastBoundCompactPlacement = placement
+        setCompactTabNavbar(
+            leading = expectedLeading,
+            center = expectedCenter,
+            trailing = expectedTrailing
+        )
+    }
+
+    private fun handleHybridChromeTransition(
+        isCompactHybrid: Boolean,
+        placement: CompactChromePlacement
+    ) {
+        val wasFocused = omniboxField.isFocused || iosCompactUrlField.isFocused || androidCompactUrlField.isFocused
+        val draft = inFlightUrlDraft ?: when {
+            omniboxField.isFocused -> omniboxField.value
+            iosCompactUrlField.isFocused -> iosCompactUrlField.value
+            androidCompactUrlField.isFocused -> androidCompactUrlField.value
+            else -> null
+        }
+
+        syncCompactNavbarBinding()
+        syncBrowserThemeVisuals()
+        syncResponsiveBrowserChrome()
+        syncOmniboxAndNavigationState()
+
+        if (wasFocused) {
+            isSyncingUrlFocus = true
+            try {
+                if (omniboxField.isFocused) omniboxField.clearFocus()
+                if (iosCompactUrlField.isFocused) iosCompactUrlField.clearFocus()
+                if (androidCompactUrlField.isFocused) androidCompactUrlField.clearFocus()
+
+                val targetField = when {
+                    !isCompactHybrid -> omniboxField
+                    placement == CompactChromePlacement.BOTTOM -> iosCompactUrlField
+                    else -> androidCompactUrlField
+                }
+                val textToRestore = draft ?: activeFullOmniboxText()
+                targetField.value = textToRestore
+                targetField.requestFocus()
+                inFlightUrlDraft = textToRestore
+            } finally {
+                isSyncingUrlFocus = false
+            }
+            if (isCompactHybrid && placement == CompactChromePlacement.BOTTOM) {
+                syncIosCompactCapsuleFocusState(true)
+            } else if (isCompactHybrid) {
+                syncAndroidCompactPillFocusState(true)
+            } else {
+                syncOmniboxPillFocusState(omniboxPill, true)
+            }
+        }
+    }
+
     private fun syncBrowserThemeVisuals() {
         val palette = BrowserChromiumTheme.resolvePalette(explicitThemeOverride)
+        val isApple = isAppleBackend()
+        val appleGlass = isAppleGlassChromeActive()
+        lastSyncedAppleGlass = appleGlass
+
         if (palette.isDark) {
             removeClass("browser-theme-light")
             addClass("browser-theme-dark")
@@ -1530,6 +1802,13 @@ class GenericUIBrowserFragment(
             removeClass("browser-theme-dark")
             addClass("browser-theme-light")
         }
+        if (appleGlass) {
+            addClass("browser-apple-glass")
+        } else {
+            removeClass("browser-apple-glass")
+        }
+
+        desktopToolbarRow.style.backgroundColor = RgbaColor.TRANSPARENT
 
         BrowserChromiumTheme.styleOmniboxPill(
             pill = omniboxPill,
@@ -1545,19 +1824,44 @@ class GenericUIBrowserFragment(
             palette = palette,
             fontSizePx = 13.5f
         )
-        BrowserChromiumTheme.styleOmniboxPill(
-            pill = mobileOmniboxPill,
+
+        BrowserChromiumTheme.styleLiquidGlassCapsuleButton(
+            button = iosCompactBackButton,
             palette = palette,
-            focused = mobileOmniboxField.isFocused,
-            minWidthPx = 120,
-            heightPx = 34,
-            horizontalPaddingPx = 6,
-            flexGrow = 1f
+            isApple = isApple,
+            sizePx = 44
+        )
+        BrowserChromiumTheme.styleLiquidGlassUrlCapsule(
+            capsule = iosCompactUrlCapsule,
+            palette = palette,
+            isApple = isApple,
+            focused = iosCompactUrlField.isFocused,
+            heightPx = 44
         )
         BrowserChromiumTheme.styleOmniboxField(
-            field = mobileOmniboxField,
+            field = iosCompactUrlField,
             palette = palette,
-            fontSizePx = 13.5f
+            fontSizePx = 15f,
+            centeredDisplay = !iosCompactUrlField.isFocused
+        )
+        BrowserChromiumTheme.styleCircleIconButton(iosCompactPageMenuButton, palette, sizePx = 28, fontSizePx = 14f)
+        BrowserChromiumTheme.styleCircleIconButton(iosCompactReloadButton, palette, sizePx = 28, fontSizePx = 14f)
+
+        BrowserChromiumTheme.styleCircleIconButton(androidCompactHomeButton, palette, sizePx = 40, fontSizePx = 16f)
+        BrowserChromiumTheme.styleCircleIconButton(androidCompactOverflowButton, palette, sizePx = 40, fontSizePx = 16f)
+        BrowserChromiumTheme.styleCompactTonalUrlPill(
+            pill = androidCompactUrlPill,
+            palette = palette,
+            focused = androidCompactUrlField.isFocused,
+            heightPx = 40
+        )
+        BrowserChromiumTheme.styleCircleIconButton(androidCompactSiteInfoButton, palette, sizePx = 28, fontSizePx = 13f)
+        BrowserChromiumTheme.styleOmniboxField(
+            field = androidCompactUrlField,
+            palette = palette,
+            fontSizePx = 14.5f,
+            centeredDisplay = false,
+            ellipsisUnfocused = true
         )
 
         val circleButtons = listOf(
@@ -1565,12 +1869,7 @@ class GenericUIBrowserFragment(
             navForwardButton,
             reloadButton,
             homeButton,
-            browserMenuButton,
-            mobileHomeButton,
-            mobileMenuButton,
-            androidRecentsButton,
-            androidHomeCircleButton,
-            androidBackTriangleButton
+            browserMenuButton
         )
         for (btn in circleButtons) {
             BrowserChromiumTheme.styleCircleIconButton(btn, palette, sizePx = 30, fontSizePx = 14f)
@@ -1584,18 +1883,8 @@ class GenericUIBrowserFragment(
             palette = palette,
             isSecure = siteInfo.isSecure
         )
-        BrowserChromiumTheme.styleSecurityBadgePill(
-            button = mobileSiteInfoButton,
-            palette = palette,
-            isSecure = siteInfo.isSecure
-        )
         BrowserChromiumTheme.styleBookmarkStarButton(
             button = bookmarkStarButton,
-            palette = palette,
-            isBookmarked = isBookmarked
-        )
-        BrowserChromiumTheme.styleBookmarkStarButton(
-            button = mobileBookmarkStarButton,
             palette = palette,
             isBookmarked = isBookmarked
         )
@@ -1604,14 +1893,6 @@ class GenericUIBrowserFragment(
         } else {
             siteInfoPopover.applyThemeVisuals(explicitThemeOverride)
         }
-
-        BrowserChromiumTheme.styleTonalPillButton(
-            button = mobileTabCounterBadgeButton,
-            palette = palette,
-            heightPx = 30,
-            horizontalPaddingPx = 10,
-            fontSizePx = 12f
-        )
 
         BrowserChromiumTheme.stylePillTextField(
             field = settingsHomeUrlField,
@@ -1655,8 +1936,10 @@ class GenericUIBrowserFragment(
             fontSizePx = 12.5f
         )
 
+        bookmarksBarRow.glassSurfaceStyle = if (appleGlass) GlassSurfaceStyle.SUBTLE else GlassSurfaceStyle.NONE
+        bookmarksBarRow.isFloatingGlassChrome = appleGlass
         bookmarksBarRow.style.apply {
-            backgroundColor = palette.toolbarSurface
+            backgroundColor = if (appleGlass) RgbaColor.TRANSPARENT else palette.toolbarSurface
             borderWidth = CssEdgeLengths.px(0, 0, 1, 0)
             borderStyle = CssBorderStyle.SOLID
             borderBottomColor = palette.toolbarBorder
@@ -1682,49 +1965,53 @@ class GenericUIBrowserFragment(
         defaultNewTabSurface.isVisible = (tabCount == 0 && !isMobileTabOverviewOpen)
     }
 
-    private fun syncMobileTabCounterBadges() {
-        val countText = tabCount.toString()
-        mobileTabCounterBadgeButton.text = countText
-    }
-
     private fun syncLoadingIndicator() {
         val page = activeTabPageFragment
         val isLoading = page?.isPageLoading == true
         reloadButton.text = if (isLoading) "×" else "↻"
         reloadButton.tooltipText = if (isLoading) "Stop loading" else "Reload"
+
+        val compactIcon = if (isLoading) COMPACT_STOP_DATA_URL else COMPACT_RELOAD_DATA_URL
+        if (iosCompactReloadButton.image?.sourceUrl != compactIcon) {
+            iosCompactReloadButton.setImage(compactIcon, tintToTheme = true)
+        }
+        iosCompactReloadButton.tooltipText = if (isLoading) "Stop loading" else "Reload"
     }
 
     /**
-     * Synchronizes Desktop vs. Mobile toolbar, bookmarks bar, and bottom navigation bar visibility
-     * with [resolvedChromeMode].
+     * Synchronizes Desktop/Tablet expanded vs. iOS/Android compact chrome visibility and
+     * bookmarks bar visibility with [TabbedFragment.isCompactHybridChromeActive].
      */
     fun syncResponsiveBrowserChrome() {
-        val mode = resolvedChromeMode
-        val isDesktop = (mode == TabbedChromeMode.DESKTOP_BROWSER_TABS)
-        val isMobile = (mode == TabbedChromeMode.MOBILE_SWITCHER_PILL)
-        val showBookmarks = isDesktop && _sessionState.showBookmarksBar
+        syncCompactNavbarBinding()
+        if (lastSyncedAppleGlass != isAppleGlassChromeActive()) {
+            syncBrowserThemeVisuals()
+        }
+
+        val isCompact = isCompactHybridChromeActive
+        val isExpanded = !isCompact
+        val placement = resolvedCompactChromePlacement
+        val showBookmarks = isExpanded && _sessionState.showBookmarksBar
         val expectEmptyVisible = (tabCount == 0 && !isMobileTabOverviewOpen)
 
-        if (lastResponsiveSyncedMode == mode &&
+        if (lastResponsiveCompactState == isCompact &&
+            lastResponsivePlacement == placement &&
             lastBookmarksBarVisible == showBookmarks &&
             lastStageEmptyVisible == expectEmptyVisible &&
-            desktopToolbarRow.isVisible == isDesktop &&
-            mobileToolbarRow.isVisible == isMobile
+            desktopToolbarRow.isVisible == isExpanded
         ) {
             return
         }
 
-        lastResponsiveSyncedMode = mode
+        lastResponsiveCompactState = isCompact
+        lastResponsivePlacement = placement
         lastBookmarksBarVisible = showBookmarks
         lastStageEmptyVisible = expectEmptyVisible
 
-        desktopToolbarRow.isVisible = isDesktop
+        desktopToolbarRow.isVisible = isExpanded
         bookmarksBarRow.isVisible = showBookmarks
-        mobileToolbarRow.isVisible = isMobile
-        mobileBottomNavBar.isVisible = isMobile
         syncStageEmptyNewTabVisibility()
         styleDesktopTabStrip()
-        syncMobileTabCounterBadges()
     }
 
     private fun syncOmniboxAndNavigationState() {
@@ -1732,28 +2019,36 @@ class GenericUIBrowserFragment(
         val rawUrl = page?.currentUrl ?: ""
         val isNewTab = page == null || BrowserTabPageFragment.isNewTabUrl(rawUrl)
         val omniboxText = if (isNewTab) "" else rawUrl
+        val compactHost = resolveCompactDisplayHost(omniboxText)
 
-        omniboxField.value = omniboxText
-        mobileOmniboxField.value = omniboxText
+        isSyncingUrlFocus = true
+        try {
+            if (!omniboxField.isFocused) {
+                omniboxField.value = omniboxText
+            }
+            if (!androidCompactUrlField.isFocused) {
+                androidCompactUrlField.value = omniboxText
+            }
+            iosCompactUrlField.value = if (iosCompactUrlField.isFocused) omniboxText else compactHost
+        } finally {
+            isSyncingUrlFocus = false
+        }
 
         val siteInfo = currentSiteInfoState()
         siteInfoButton.text = siteInfo.badgeGlyph
         siteInfoButton.tooltipText = siteInfo.tooltipText
-        mobileSiteInfoButton.text = siteInfo.badgeGlyph
-        mobileSiteInfoButton.tooltipText = siteInfo.tooltipText
+        androidCompactSiteInfoButton.tooltipText = siteInfo.tooltipText
 
         val isBookmarked = !isNewTab && _bookmarks.any { it.url == rawUrl }
         val starGlyph = if (isBookmarked) "★" else "☆"
         val starTooltip = if (isBookmarked) "Remove bookmark for this page" else "Bookmark this tab"
-        for (starBtn in listOf(bookmarkStarButton, mobileBookmarkStarButton)) {
-            starBtn.text = starGlyph
-            starBtn.tooltipText = starTooltip
-            starBtn.isEnabled = !isNewTab
-            if (isBookmarked) {
-                starBtn.addClass("is-bookmarked")
-            } else {
-                starBtn.removeClass("is-bookmarked")
-            }
+        bookmarkStarButton.text = starGlyph
+        bookmarkStarButton.tooltipText = starTooltip
+        bookmarkStarButton.isEnabled = !isNewTab
+        if (isBookmarked) {
+            bookmarkStarButton.addClass("is-bookmarked")
+        } else {
+            bookmarkStarButton.removeClass("is-bookmarked")
         }
 
         val palette = BrowserChromiumTheme.resolvePalette(explicitThemeOverride)
@@ -1762,18 +2057,8 @@ class GenericUIBrowserFragment(
             palette = palette,
             isSecure = siteInfo.isSecure
         )
-        BrowserChromiumTheme.styleSecurityBadgePill(
-            button = mobileSiteInfoButton,
-            palette = palette,
-            isSecure = siteInfo.isSecure
-        )
         BrowserChromiumTheme.styleBookmarkStarButton(
             button = bookmarkStarButton,
-            palette = palette,
-            isBookmarked = isBookmarked
-        )
-        BrowserChromiumTheme.styleBookmarkStarButton(
-            button = mobileBookmarkStarButton,
             palette = palette,
             isBookmarked = isBookmarked
         )
@@ -1781,19 +2066,28 @@ class GenericUIBrowserFragment(
             siteInfoPopover.updateState(siteInfo, explicitThemeOverride)
         }
 
-        navBackButton.isEnabled = page?.canGoBack == true
+        val canGoBack = page?.canGoBack == true
+        navBackButton.isEnabled = canGoBack
+        iosCompactBackButton.isEnabled = canGoBack
         navForwardButton.isEnabled = page?.canGoForward == true
-        reloadButton.isEnabled = page != null && !isNewTab
+        val canReload = page != null && !isNewTab
+        reloadButton.isEnabled = canReload
+        iosCompactReloadButton.isEnabled = canReload
 
         syncLoadingIndicator()
         styleDesktopTabStrip()
-        syncMobileTabCounterBadges()
     }
 
     override fun onResize(viewportWidth: Int, viewportHeight: Int) {
-        val previousMode = resolvedChromeMode
+        val prevCompact = isCompactHybridChromeActive
+        val prevPlacement = resolvedCompactChromePlacement
         super.onResize(viewportWidth, viewportHeight)
-        if (resolvedChromeMode != previousMode || lastResponsiveSyncedMode != resolvedChromeMode) {
+        if (isCompactHybridChromeActive != prevCompact ||
+            resolvedCompactChromePlacement != prevPlacement ||
+            lastResponsiveCompactState != isCompactHybridChromeActive ||
+            lastResponsivePlacement != resolvedCompactChromePlacement
+        ) {
+            syncCompactNavbarBinding()
             syncResponsiveBrowserChrome()
         }
     }
@@ -1807,5 +2101,113 @@ class GenericUIBrowserFragment(
             return true
         }
         return super.onBackPressed()
+    }
+
+    companion object {
+        private const val IOS_BACK_CHEVRON_SVG: String =
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">" +
+                "<polyline points=\"15 18 9 12 15 6\"/>" +
+                "</svg>"
+
+        private val IOS_BACK_CHEVRON_DATA_URL: String =
+            DataUrlCodec.encodeUtf8Text(IOS_BACK_CHEVRON_SVG, "image/svg+xml")
+
+        private const val IOS_PAGE_MENU_SVG: String =
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.0\" stroke-linecap=\"round\">" +
+                "<line x1=\"4\" y1=\"7\" x2=\"20\" y2=\"7\"/>" +
+                "<line x1=\"4\" y1=\"12\" x2=\"20\" y2=\"12\"/>" +
+                "<line x1=\"4\" y1=\"17\" x2=\"14\" y2=\"17\"/>" +
+                "</svg>"
+
+        private val IOS_PAGE_MENU_DATA_URL: String =
+            DataUrlCodec.encodeUtf8Text(IOS_PAGE_MENU_SVG, "image/svg+xml")
+
+        private const val COMPACT_RELOAD_SVG: String =
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\">" +
+                "<path d=\"M21 12a9 9 0 1 1-2.64-6.36\"/>" +
+                "<polyline points=\"21 3 21 9 15 9\"/>" +
+                "</svg>"
+
+        private val COMPACT_RELOAD_DATA_URL: String =
+            DataUrlCodec.encodeUtf8Text(COMPACT_RELOAD_SVG, "image/svg+xml")
+
+        private const val COMPACT_STOP_SVG: String =
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.1\" stroke-linecap=\"round\">" +
+                "<line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"/>" +
+                "<line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"/>" +
+                "</svg>"
+
+        private val COMPACT_STOP_DATA_URL: String =
+            DataUrlCodec.encodeUtf8Text(COMPACT_STOP_SVG, "image/svg+xml")
+
+        private const val ANDROID_HOME_SVG: String =
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000000\" stroke-width=\"2.0\" stroke-linecap=\"round\" stroke-linejoin=\"round\">" +
+                "<path d=\"M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/>" +
+                "</svg>"
+
+        private val ANDROID_HOME_DATA_URL: String =
+            DataUrlCodec.encodeUtf8Text(ANDROID_HOME_SVG, "image/svg+xml")
+
+        private const val ANDROID_SITE_SETTINGS_SVG: String =
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000000\" stroke-width=\"1.9\" stroke-linecap=\"round\">" +
+                "<line x1=\"4\" y1=\"8\" x2=\"20\" y2=\"8\"/>" +
+                "<circle cx=\"9\" cy=\"8\" r=\"2.2\" fill=\"#000000\"/>" +
+                "<line x1=\"4\" y1=\"16\" x2=\"20\" y2=\"16\"/>" +
+                "<circle cx=\"15\" cy=\"16\" r=\"2.2\" fill=\"#000000\"/>" +
+                "</svg>"
+
+        private val ANDROID_SITE_SETTINGS_DATA_URL: String =
+            DataUrlCodec.encodeUtf8Text(ANDROID_SITE_SETTINGS_SVG, "image/svg+xml")
+
+        private const val ANDROID_OVERFLOW_SVG: String =
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"#000000\">" +
+                "<circle cx=\"12\" cy=\"5.5\" r=\"1.8\"/>" +
+                "<circle cx=\"12\" cy=\"12\" r=\"1.8\"/>" +
+                "<circle cx=\"12\" cy=\"18.5\" r=\"1.8\"/>" +
+                "</svg>"
+
+        private val ANDROID_OVERFLOW_DATA_URL: String =
+            DataUrlCodec.encodeUtf8Text(ANDROID_OVERFLOW_SVG, "image/svg+xml")
+
+        fun resolveCompactDisplayHost(rawUrl: String): String {
+            val trimmed = rawUrl.trim()
+            if (trimmed.isEmpty() || BrowserTabPageFragment.isNewTabUrl(trimmed)) return ""
+            val lower = trimmed.lowercase()
+            if (lower.startsWith("about:") ||
+                lower.startsWith("genericui:") ||
+                lower.startsWith("chrome:")
+            ) {
+                return trimmed
+            }
+            if (lower.startsWith("data:")) return "data"
+            if (lower.startsWith("file://")) {
+                return trimmed.substringAfterLast('/').substringBefore('?').substringBefore('#')
+                    .ifBlank { "Local file" }
+            }
+            val schemeIdx = trimmed.indexOf("://")
+            val authorityStart = if (schemeIdx >= 0) schemeIdx + 3 else 0
+            if (authorityStart >= trimmed.length) return trimmed
+            var authorityEnd = trimmed.length
+            for (i in authorityStart until trimmed.length) {
+                val ch = trimmed[i]
+                if (ch == '/' || ch == '?' || ch == '#') {
+                    authorityEnd = i
+                    break
+                }
+            }
+            val authority = trimmed.substring(authorityStart, authorityEnd)
+            val withoutUserInfo = authority.substringAfterLast('@')
+            val hostOnly = if (withoutUserInfo.startsWith("[")) {
+                val closeIdx = withoutUserInfo.indexOf(']')
+                if (closeIdx >= 0) withoutUserInfo.substring(0, closeIdx + 1) else withoutUserInfo
+            } else {
+                withoutUserInfo.substringBefore(':')
+            }.ifBlank { trimmed }
+            return if (hostOnly.startsWith("www.", ignoreCase = true) && hostOnly.length > 4) {
+                hostOnly.substring(4)
+            } else {
+                hostOnly
+            }
+        }
     }
 }

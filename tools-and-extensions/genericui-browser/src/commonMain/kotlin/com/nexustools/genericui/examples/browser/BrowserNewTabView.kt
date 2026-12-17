@@ -4,6 +4,7 @@ import com.nexustools.genericui.component.action.styled.StyledButton
 import com.nexustools.genericui.component.form.styled.StyledTextField
 import com.nexustools.genericui.component.layout.FlexBox
 import com.nexustools.genericui.component.layout.HStack
+import com.nexustools.genericui.component.layout.ScrollView
 import com.nexustools.genericui.component.layout.VStack
 import com.nexustools.genericui.component.surface.Card
 import com.nexustools.genericui.component.typography.Heading
@@ -22,15 +23,32 @@ import com.nexustools.genericui.style.css.CssLength
 /**
  * Clean empty-state and New Tab search surface (`GenericUI Browser`) shared between the
  * 0-open-pages browser landing view and unnavigated `about:newtab` tab pages.
+ *
+ * Rooted in [ScrollView] so New Tab content scrolls edge-to-edge underneath Liquid Glass chrome
+ * on macOS, iOS, and iPadOS while remaining centered on larger viewports.
  */
 class BrowserNewTabView(
     showNewTabButton: Boolean = true,
     initialBookmarks: List<BrowserBookmark> = emptyList(),
     idPrefix: String = "browser-newtab"
-) : VStack(gap = SpacingScale.S4) {
+) : ScrollView() {
 
     private var bookmarksList: List<BrowserBookmark> = initialBookmarks.toList()
     private var explicitThemeMode: ThemeMode? = null
+
+    val contentContainer: VStack = VStack(gap = SpacingScale.S4).apply {
+        addClass("browser-newtab-content")
+        bootstrap.apply {
+            alignItems = AlignItems.CENTER
+            justifyContent = JustifyContent.CENTER
+        }
+        style.apply {
+            width = CssLength.PERCENT_100
+            minHeight = CssLength.PERCENT_100
+            padding = CssEdgeLengths.px(28, 24, 28, 24)
+            flexGrow = 1f
+        }
+    }
 
     val brandHeading: Heading = Heading(level = 2, text = "GenericUI Browser").apply {
         id = "$idPrefix-heading"
@@ -114,12 +132,13 @@ class BrowserNewTabView(
 
     init {
         addClass("browser-newtab-page")
-        bootstrap.apply {
-            alignItems = AlignItems.CENTER
-            justifyContent = JustifyContent.CENTER
-        }
+        horizontalScrollEnabled = false
+        verticalScrollEnabled = true
         style.apply {
-            padding = CssEdgeLengths.px(28, 24, 28, 24)
+            width = CssLength.PERCENT_100
+            height = CssLength.PERCENT_100
+            padding = CssEdgeLengths.ZERO
+            margin = CssEdgeLengths.ZERO
             flexGrow = 1f
         }
 
@@ -154,7 +173,8 @@ class BrowserNewTabView(
         cardStack.addChild(bookmarksContainer)
 
         contentCard.addChild(cardStack)
-        addChild(contentCard)
+        contentContainer.addChild(contentCard)
+        addChild(contentContainer)
 
         val submitQuery: (String) -> Unit = { raw ->
             val trimmed = raw.trim()

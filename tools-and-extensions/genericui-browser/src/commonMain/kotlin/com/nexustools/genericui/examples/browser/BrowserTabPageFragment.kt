@@ -12,6 +12,7 @@ import com.nexustools.genericui.ext.webview.WebViewContextMenuTarget
 import com.nexustools.genericui.ext.webviewdevtools.DevToolsDockMode
 import com.nexustools.genericui.ext.webviewdevtools.DevToolsPanelTab
 import com.nexustools.genericui.ext.webviewdevtools.WebViewDevToolsHost
+import com.nexustools.genericui.style.css.CssEdgeLengths
 import com.nexustools.genericui.style.css.CssLength
 
 /**
@@ -45,8 +46,13 @@ class BrowserTabPageFragment(
     ).apply {
         id = "browser-tab-webview"
         addClass("browser-tab-webview")
-        style.width = CssLength.percent(100f)
-        style.height = CssLength.percent(100f)
+        style.apply {
+            width = CssLength.percent(100f)
+            height = CssLength.percent(100f)
+            flexGrow = 1f
+            padding = CssEdgeLengths.ZERO
+            margin = CssEdgeLengths.ZERO
+        }
         isVisible = !isNewTabUrl(initialUrl)
     }
 
@@ -58,7 +64,17 @@ class BrowserTabPageFragment(
         preferredDockMode = DevToolsDockMode.RIGHT
     ).apply {
         hostSplitPane.id = "browser-tab-devtools-split"
-        hostSplitPane.style.flexGrow = 1f
+        hostSplitPane.style.apply {
+            width = CssLength.percent(100f)
+            height = CssLength.percent(100f)
+            flexGrow = 1f
+            padding = CssEdgeLengths.ZERO
+            margin = CssEdgeLengths.ZERO
+        }
+        hostSplitPane.firstPaneHost.style.apply {
+            padding = CssEdgeLengths.ZERO
+            margin = CssEdgeLengths.ZERO
+        }
         hostSplitPane.isVisible = !isNewTabUrl(initialUrl)
     }
 
@@ -80,7 +96,13 @@ class BrowserTabPageFragment(
         showNewTabButton = false,
         initialBookmarks = initialBookmarks,
         idPrefix = "browser-tab-newtab"
-    )
+    ).apply {
+        style.apply {
+            width = CssLength.PERCENT_100
+            height = CssLength.PERCENT_100
+            flexGrow = 1f
+        }
+    }
 
     /** Currently active URL in this tab. */
     var currentUrl: String = normalizeOmniboxInput(initialUrl, initialSearchPrefix)
@@ -140,6 +162,13 @@ class BrowserTabPageFragment(
 
     init {
         addClass("browser-tab-page-fragment")
+        style.apply {
+            width = CssLength.PERCENT_100
+            height = CssLength.PERCENT_100
+            flexGrow = 1f
+            padding = CssEdgeLengths.ZERO
+            margin = CssEdgeLengths.ZERO
+        }
 
         webView.onFaviconChanged = { rawFavicon ->
             val cleaned = if (isShowingNewTabPage) {
