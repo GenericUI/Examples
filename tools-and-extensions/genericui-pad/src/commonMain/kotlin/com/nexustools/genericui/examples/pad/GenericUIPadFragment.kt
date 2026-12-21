@@ -8,54 +8,261 @@ import com.nexustools.genericui.component.form.SelectOption
 import com.nexustools.genericui.component.form.TextField
 import com.nexustools.genericui.component.fragment.FragmentBundle
 import com.nexustools.genericui.component.fragment.MainAppFragment
+import com.nexustools.genericui.component.fragment.helper.CompactChromeBarConfig
+import com.nexustools.genericui.component.fragment.helper.CompactChromePlacement
+import com.nexustools.genericui.component.fragment.helper.CompactPrimaryFieldConfig
+import com.nexustools.genericui.component.fragment.helper.CompactPrimaryFieldMode
 import com.nexustools.genericui.component.fragment.helper.TabItemSpec
+import com.nexustools.genericui.component.fragment.helper.TabbedChromeMode
+import com.nexustools.genericui.component.fragment.helper.TabbedChromeStyle
 import com.nexustools.genericui.component.fragment.helper.TabbedFragment
 import com.nexustools.genericui.component.fragment.helper.TabbedFragmentConfig
 import com.nexustools.genericui.component.layout.FlexBox
 import com.nexustools.genericui.component.layout.HStack
+import com.nexustools.genericui.component.layout.Spacer
 import com.nexustools.genericui.component.layout.VStack
+import com.nexustools.genericui.component.shell.Application
+import com.nexustools.genericui.component.shell.CheckMenuItem
+import com.nexustools.genericui.component.shell.Menu
+import com.nexustools.genericui.component.shell.MenuBar
+import com.nexustools.genericui.component.shell.MenuFlattenOptions
+import com.nexustools.genericui.component.shell.MenuItem
 import com.nexustools.genericui.component.system.PreferenceStore
 import com.nexustools.genericui.component.system.StatusBar
 import com.nexustools.genericui.component.typography.Badge
 import com.nexustools.genericui.component.typography.Label
+import com.nexustools.genericui.core.GenericUI
 import com.nexustools.genericui.enums.bootstrap.AlignItems
 import com.nexustools.genericui.enums.bootstrap.BootstrapSize
 import com.nexustools.genericui.enums.bootstrap.BootstrapType
-import com.nexustools.genericui.enums.bootstrap.FlexDirection
 import com.nexustools.genericui.enums.bootstrap.FlexWrap
-import com.nexustools.genericui.enums.bootstrap.JustifyContent
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
+import com.nexustools.genericui.enums.form.TextFieldClearButtonMode
+import com.nexustools.genericui.enums.form.TextInputType
+import com.nexustools.genericui.enums.ui.ThemeMode
+import com.nexustools.genericui.res.DataUrlCodec
+import com.nexustools.genericui.style.color.RgbaColor
 import com.nexustools.genericui.style.css.CssLength
+import com.nexustools.genericui.style.theme.SystemThemeDetector
 import com.nexustools.knode.codecs.ReadableByteBuffer
 import com.nexustools.knode.codecs.WritableByteBuffer
 
 /**
- * Primary Windows 11 Dark-Mode Tabbed Notepad [TabbedFragment] for `GenericUIPad`.
- *
- * Pre-populates the 6 session tabs matching the Windows 11 Notepad screenshot (`is`, `pink`,
- * `=== E`, `include`, `I've cre`, and `CharG`), renders the second-row command and rich formatting
- * toolbar (`File`, `Edit`, `View`, `H1 ▾`, `List ▾`, `B`, `I`, `S`, `Link`, `Table`, `Clear Formatting`,
- * Find/Replace toggle, Notification bell, Settings gear), a collapsible Find & Replace bar, and
- * the 6-column bottom status bar (`Ln 1, Col 343` | `342 characters` | `Plain text` | `100%` | `Windows (CRLF)` | `UTF-8`).
+ * Primary multi-platform Tabbed Notepad [TabbedFragment] for `GenericUIPad` using
+ * [TabbedChromeMode.HYBRID] and [TabbedChromeStyle.CHROMIUM]:
+ * - Expanded Desktop / Tablet / Unfolded Foldable / iPadOS: Chromium tab strip + desktop command
+ *   and formatting toolbar (`desktopChromeTray` mounted via `setTabNavbar`) + 6-column bottom status bar.
+ * - Collapsed iOS Phone / iPadOS Slide Over (`CompactChromePlacement.BOTTOM`): floating Liquid Glass
+ *   bar with compressed 3-line menu (`MenuBar`), editable centered document title (`EDITABLE_TITLE`),
+ *   and tab overview switcher.
+ * - Collapsed Android Phone / Folded Foldable (`CompactChromePlacement.TOP`): top docked compact
+ *   bar with compressed menu, editable title, and tab count switcher.
  */
 @MainAppFragment
-class GenericUIPadFragment(
+open class GenericUIPadFragment(
     private val explicitPreferenceStore: PreferenceStore? = null
 ) : TabbedFragment(
     config = TabbedFragmentConfig(
+        chromeMode = TabbedChromeMode.HYBRID,
+        chromeStyle = TabbedChromeStyle.CHROMIUM,
+        compactChromePlacement = CompactChromePlacement.PLATFORM_DEFAULT,
+        glassChromeOnApple = true,
+        mobileBreakpointWidthPx = 700,
         showNewTabButton = true,
         allowCloseLastTab = false,
-        persistLastActiveTabKey = null
+        persistLastActiveTabKey = null,
+        showTabSearchButton = true,
+        connectActiveTabToNavbar = true,
+        showTitleBarWindowIcon = false,
+        compactBarConfig = CompactChromeBarConfig(
+            primaryField = CompactPrimaryFieldConfig(
+                mode = CompactPrimaryFieldMode.EDITABLE_TITLE,
+                placeholder = "Document title",
+                inputType = TextInputType.TITLE,
+                clearButtonMode = TextFieldClearButtonMode.WHILE_EDITING,
+                selectAllOnFocus = true,
+                centerTextWhenUnfocused = true,
+                expandToFullWidthOnFocus = true
+            ),
+            compressMenuBar = true,
+            menuBarFlattenOptions = MenuFlattenOptions(includeSectionTitles = true),
+            showTabSwitcherButton = true,
+            defaultTabIconDataUrl = PAD_DOCUMENT_TAB_ICON_DATA_URL,
+            overviewTitleSingular = "1 Document",
+            overviewTitlePluralFormat = "%d Documents",
+            overviewNewTabLabel = "+ New Document",
+            overviewDoneLabel = "Done"
+        )
     )
 ) {
 
     private val documentsById = linkedMapOf<String, PadDocument>()
     private val tabFragmentsById = linkedMapOf<String, PadDocumentTabFragment>()
     private var untitledCounter: Int = 1
+    private var observedThemeApp: Application? = null
+    private var statusBarExplicitlyEnabledInCompact: Boolean = false
+    private val padThemeChangeListener: (ThemeMode) -> Unit = {
+        syncPadThemeVisuals()
+    }
 
     /** Current persisted session settings for the Notepad workspace. */
     var sessionSettings: PadSessionSettings = PadSessionSettings()
         private set
+
+    /** Callback notified whenever document mode, active tab, or session settings change (used for live menu sync). */
+    var onMenuStateChanged: (() -> Unit)? = null
+
+    /** Optional host exit callback wired by desktop shells ([GenericUIPadApp]). */
+    var onExitRequested: (() -> Unit)? = null
+
+    val wordWrapMenuItem: CheckMenuItem = CheckMenuItem(
+        label = "Word Wrap",
+        checked = sessionSettings.wordWrap
+    ) { checked ->
+        setWordWrapEnabled(checked)
+    }
+
+    val spellCheckMenuItem: CheckMenuItem = CheckMenuItem(
+        label = "Spell Check",
+        checked = sessionSettings.spellCheckEnabled
+    ) { checked ->
+        setSpellCheckEnabled(checked)
+    }
+
+    val markdownModeMenuItem: CheckMenuItem = CheckMenuItem(
+        label = "Markdown Mode",
+        checked = false
+    ) { checked ->
+        setActiveDocumentMode(
+            if (checked) PadDocumentMode.MARKDOWN else PadDocumentMode.PLAIN_TEXT
+        )
+    }
+
+    val showStatusBarMenuItem: CheckMenuItem = CheckMenuItem(
+        label = "Show Status Bar",
+        checked = sessionSettings.showStatusBar
+    ) { checked ->
+        setStatusBarVisible(checked)
+    }.apply {
+        omitOnCompactMobile = true
+    }
+
+    /** Primary Notepad [MenuBar] shared across desktop window chrome and mobile compressed 3-line menu. */
+    val notepadMenuBar: MenuBar = buildNotepadMenuBar()
+
+    /** Synchronizes checkable [MenuBar] items with live session and active document state. */
+    fun syncMenuCheckStates() {
+        val settings = sessionSettings
+        if (wordWrapMenuItem.isChecked() != settings.wordWrap) {
+            wordWrapMenuItem.setChecked(settings.wordWrap)
+        }
+        if (spellCheckMenuItem.isChecked() != settings.spellCheckEnabled) {
+            spellCheckMenuItem.setChecked(settings.spellCheckEnabled)
+        }
+        if (showStatusBarMenuItem.isChecked() != settings.showStatusBar) {
+            showStatusBarMenuItem.setChecked(settings.showStatusBar)
+        }
+        val isMarkdown = activeDocument?.mode == PadDocumentMode.MARKDOWN
+        if (markdownModeMenuItem.isChecked() != isMarkdown) {
+            markdownModeMenuItem.setChecked(isMarkdown)
+        }
+    }
+
+    private fun notifyMenuStateChanged() {
+        syncMenuCheckStates()
+        onMenuStateChanged?.invoke()
+    }
+
+    private fun buildNotepadMenuBar(): MenuBar {
+        val fileMenu = Menu("File")
+            .addItem(MenuItem("New Tab", shortcutText = "Ctrl+N") {
+                requestNewTab()
+            })
+            .addItem(MenuItem("Close Tab", shortcutText = "Ctrl+W") {
+                activeTabId?.let { closeTab(it) }
+            })
+            .addSeparator()
+            .addItem(
+                MenuItem("Save Session Settings", shortcutText = "Ctrl+S") {
+                    saveSessionSettingsToPreferences()
+                }.apply {
+                    omitOnCompactMobile = true
+                }
+            )
+            .addSeparator()
+            .addItem(
+                MenuItem("Exit") {
+                    onExitRequested?.invoke()
+                }.apply {
+                    omitOnCompactMobile = true
+                }
+            )
+
+        val editMenu = Menu("Edit")
+            .addItem(MenuItem("Find / Replace", shortcutText = "Ctrl+F") {
+                toggleFindReplaceBar()
+            })
+            .addSeparator()
+            .addItem(wordWrapMenuItem)
+            .addItem(spellCheckMenuItem)
+
+        val formatMenu = Menu("Format")
+            .addItem(MenuItem("Bold", shortcutText = "Ctrl+B") {
+                applyFormatToActiveTab(PadFormatAction.BOLD)
+            })
+            .addItem(MenuItem("Italic", shortcutText = "Ctrl+I") {
+                applyFormatToActiveTab(PadFormatAction.ITALIC)
+            })
+            .addItem(MenuItem("Strikethrough") {
+                applyFormatToActiveTab(PadFormatAction.STRIKETHROUGH)
+            })
+            .addSeparator()
+            .addItem(MenuItem("Insert Link") {
+                applyFormatToActiveTab(PadFormatAction.LINK)
+            })
+            .addItem(MenuItem("Insert Table") {
+                applyFormatToActiveTab(PadFormatAction.TABLE)
+            })
+            .addItem(MenuItem("Clear Formatting") {
+                applyFormatToActiveTab(PadFormatAction.CLEAR_FORMATTING)
+            })
+            .addSeparator()
+            .addItem(markdownModeMenuItem)
+
+        val viewMenu = Menu("View")
+            .addItem(
+                MenuItem("Zoom In", shortcutText = "Ctrl+Plus") {
+                    zoomIn()
+                }.apply {
+                    omitOnCompactMobile = true
+                }
+            )
+            .addItem(
+                MenuItem("Zoom Out", shortcutText = "Ctrl+Minus") {
+                    zoomOut()
+                }.apply {
+                    omitOnCompactMobile = true
+                }
+            )
+            .addItem(
+                MenuItem("Restore Default Zoom", shortcutText = "Ctrl+0") {
+                    resetZoom()
+                }.apply {
+                    omitOnCompactMobile = true
+                }
+            )
+            .addSeparator()
+            .addItem(showStatusBarMenuItem)
+            .addItem(MenuItem("Notepad Settings") {
+                toggleSettingsPanel()
+            })
+
+        return MenuBar()
+            .addMenu(fileMenu)
+            .addMenu(editMenu)
+            .addMenu(formatMenu)
+            .addMenu(viewMenu)
+    }
 
     override fun getPreferenceStore(): PreferenceStore {
         return explicitPreferenceStore ?: super.getPreferenceStore()
@@ -73,24 +280,21 @@ class GenericUIPadFragment(
     val activeDocumentTabFragment: PadDocumentTabFragment?
         get() = activeTabId?.let { tabFragmentsById[it] } ?: (activeFragment as? PadDocumentTabFragment)
 
-    // --- Second-Row Command & Rich Formatting Toolbar Controls ---
+    // --- Desktop Toolbar Tray (Mounted via setTabNavbar) ---
+
+    val desktopChromeTray: VStack = VStack(gapPx = 0).apply {
+        addClass("pad-desktop-tray")
+        style.width = CssLength.PERCENT_100
+    }
 
     val commandBar: Toolbar = Toolbar().apply {
         addClass("pad-command-bar")
+        style.width = CssLength.PERCENT_100
     }
 
-    // Left menu action buttons
-    val fileMenuButton: Button = Button("File", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
-        addClass("pad-menu-btn")
-        style.width = CssLength.px(48)
-    }
-    val editMenuButton: Button = Button("Edit", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
-        addClass("pad-menu-btn")
-        style.width = CssLength.px(48)
-    }
-    val viewMenuButton: Button = Button("View", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
-        addClass("pad-menu-btn")
-        style.width = CssLength.px(48)
+    val newDocumentButton: Button = Button("New Doc", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
+        addClass("pad-new-doc-btn")
+        tooltipText = "New Document"
     }
 
     // Center rich formatting controls
@@ -118,47 +322,22 @@ class GenericUIPadFragment(
         style.width = CssLength.px(104)
     }
 
-    val bulletListButton: Button = Button("• List", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        style.width = CssLength.px(58)
-    }
-    val numberedListButton: Button = Button("1. List", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        style.width = CssLength.px(64)
-    }
-    val boldButton: Button = Button("B", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        style.width = CssLength.px(32)
-    }
-    val italicButton: Button = Button("I", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        style.width = CssLength.px(32)
-    }
-    val strikethroughButton: Button = Button("S", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        style.width = CssLength.px(32)
-    }
-    val linkButton: Button = Button("Link", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        style.width = CssLength.px(48)
-    }
-    val tableButton: Button = Button("Table", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        style.width = CssLength.px(54)
-    }
-    val clearFormattingButton: Button = Button("Clear", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true).apply {
-        style.width = CssLength.px(54)
-    }
-    val modeToggleButton: Button = Button("Markdown", type = BootstrapType.INFO, size = BootstrapSize.SM, outline = true).apply {
-        style.width = CssLength.px(74)
-    }
+    val bulletListButton: Button = Button("• List", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true)
+    val numberedListButton: Button = Button("1. List", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true)
+    val boldButton: Button = Button("B", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true)
+    val italicButton: Button = Button("I", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true)
+    val strikethroughButton: Button = Button("S", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true)
+    val linkButton: Button = Button("Link", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true)
+    val tableButton: Button = Button("Table", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true)
+    val clearFormattingButton: Button = Button("Clear", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true)
+    val modeToggleButton: Button = Button("Markdown", type = BootstrapType.INFO, size = BootstrapSize.SM, outline = true)
 
     // Right action controls
-    val findToggleButton: Button = Button("Find", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
-        style.width = CssLength.px(50)
-    }
-    val whatsNewBellButton: Button = Button("Alerts", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
-        style.width = CssLength.px(58)
-    }
-    val settingsGearButton: Button = Button("Settings", type = BootstrapType.DARK, size = BootstrapSize.SM).apply {
-        style.width = CssLength.px(70)
-    }
+    val findToggleButton: Button = Button("Find", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true)
+    val whatsNewBellButton: Button = Button("Alerts", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true)
+    val settingsGearButton: Button = Button("Settings", type = BootstrapType.SECONDARY, size = BootstrapSize.SM, outline = true)
     val notificationBadge: Badge = Badge("Win11 Pad", type = BootstrapType.INFO, pill = true).apply {
         isVisible = false
-        style.width = CssLength.px(78)
     }
 
     // --- Collapsible Find & Replace Bar ---
@@ -186,6 +365,8 @@ class GenericUIPadFragment(
     val findReplaceBar: HStack = HStack(gap = SpacingScale.S2).apply {
         addClass("pad-find-replace-bar")
         bootstrap.flexWrap = FlexWrap.WRAP
+        bootstrap.alignItems = AlignItems.CENTER
+        style.width = CssLength.PERCENT_100
         isVisible = false
     }
     val findQueryField: TextField = TextField(value = "", placeholder = "Find in document...")
@@ -199,6 +380,8 @@ class GenericUIPadFragment(
     val settingsPanel: HStack = HStack(gap = SpacingScale.S3).apply {
         addClass("pad-settings-panel")
         bootstrap.flexWrap = FlexWrap.WRAP
+        bootstrap.alignItems = AlignItems.CENTER
+        style.width = CssLength.PERCENT_100
         isVisible = false
     }
     val wordWrapCheckBox: CheckBox = CheckBox(label = "Word wrap", checked = true, switchStyle = true)
@@ -241,9 +424,20 @@ class GenericUIPadFragment(
         buildChromeAndToolbars()
         wireCommandAndFindEvents()
         populateInitialSixWindows11Tabs()
+        setMenuBar(notepadMenuBar)
+        syncMenuCheckStates()
+        syncPadThemeVisuals()
         syncDesktopTabStripStyles()
-        syncHeaderSlotHeight()
+        syncStatusBarVisibility()
         syncStatusBarFromActiveDocument()
+    }
+
+    override fun resolveCompactPrimaryFieldText(tab: TabItemSpec): String =
+        documentsById[tab.tabId]?.title ?: tab.title
+
+    override fun commitCompactPrimaryFieldValue(tab: TabItemSpec, value: String): Boolean {
+        renameDocument(tab.tabId, value)
+        return true
     }
 
     override fun onCreate(savedState: FragmentBundle?) {
@@ -251,30 +445,50 @@ class GenericUIPadFragment(
         if (tabCount == 0) {
             populateInitialSixWindows11Tabs()
         }
+        syncPadThemeVisuals()
         syncDesktopTabStripStyles()
-        syncHeaderSlotHeight()
+        syncStatusBarVisibility()
         syncStatusBarFromActiveDocument()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val nextApp = (application as? Application) ?: Application.current
+        if (observedThemeApp !== nextApp) {
+            observedThemeApp?.removeThemeChangeListener(padThemeChangeListener)
+            observedThemeApp = nextApp
+            nextApp?.addThemeChangeListener(padThemeChangeListener)
+        }
+        syncPadThemeVisuals()
+        syncStatusBarVisibility()
+    }
+
+    override fun onDestroy() {
+        observedThemeApp?.removeThemeChangeListener(padThemeChangeListener)
+        observedThemeApp = null
+        super.onDestroy()
     }
 
     override fun onResize(viewportWidth: Int, viewportHeight: Int) {
         super.onResize(viewportWidth, viewportHeight)
         syncDesktopTabStripStyles()
-        syncHeaderSlotHeight()
+        syncStatusBarVisibility()
     }
 
     private fun buildChromeAndToolbars() {
-        val leftMenusGroup = HStack(gap = SpacingScale.S1).apply {
+        val leadingActionsGroup = HStack(gap = SpacingScale.S1).apply {
             addClass("pad-menu-triggers")
-            style.width = CssLength.px(160)
-            addChild(fileMenuButton)
-            addChild(editMenuButton)
-            addChild(viewMenuButton)
+            bootstrap.alignItems = AlignItems.CENTER
+            style.flexShrink = 0f
+            addChild(newDocumentButton)
         }
 
         val centerFormattingGroup = HStack(gap = SpacingScale.S1).apply {
             addClass("pad-format-toolbar")
             bootstrap.flexWrap = FlexWrap.WRAP
-            style.width = CssLength.px(680)
+            bootstrap.alignItems = AlignItems.CENTER
+            style.flexGrow = 1f
+            style.minWidth = CssLength.ZERO
             addChild(headingSelect)
             addChild(listSelect)
             addChild(bulletListButton)
@@ -290,17 +504,18 @@ class GenericUIPadFragment(
 
         val rightActionsGroup = HStack(gap = SpacingScale.S1).apply {
             addClass("pad-right-actions")
-            style.width = CssLength.px(196)
+            bootstrap.alignItems = AlignItems.CENTER
+            style.flexShrink = 0f
             addChild(findToggleButton)
             addChild(whatsNewBellButton)
             addChild(notificationBadge)
             addChild(settingsGearButton)
         }
 
-        commandBar.addChild(leftMenusGroup)
-        commandBar.addChild(VStack())
+        commandBar.addChild(leadingActionsGroup)
+        commandBar.addChild(Spacer(weight = 0.25f))
         commandBar.addChild(centerFormattingGroup)
-        commandBar.addChild(VStack())
+        commandBar.addChild(Spacer(weight = 0.25f))
         commandBar.addChild(rightActionsGroup)
 
         findReplaceBar.addChild(Label("Find:"))
@@ -316,10 +531,10 @@ class GenericUIPadFragment(
         settingsPanel.addChild(spellCheckCheckBox)
         settingsPanel.addChild(statusBarCheckBox)
 
-        // Mount command bar, find/replace bar, and settings panel directly inside headerSlotContainer below the tab strip
-        headerSlotContainer.addChild(commandBar)
-        headerSlotContainer.addChild(findReplaceBar)
-        headerSlotContainer.addChild(settingsPanel)
+        desktopChromeTray.addChild(commandBar)
+        desktopChromeTray.addChild(findReplaceBar)
+        desktopChromeTray.addChild(settingsPanel)
+        setTabNavbar(desktopChromeTray)
 
         // Mount 6-column bottom status bar cells directly inside statusBar so all 6 columns span the bar
         statusBar.addChild(cursorStatusLabel)
@@ -358,11 +573,13 @@ class GenericUIPadFragment(
             }
             syncDesktopTabStripStyles()
             syncStatusBarFromActiveDocument()
+            notifyMenuStateChanged()
         }
 
         onTabOpened = { _ ->
             sessionSettings = sessionSettings.copy(openTabCount = tabCount)
             syncDesktopTabStripStyles()
+            notifyMenuStateChanged()
         }
 
         onTabClosed = { closedSpec ->
@@ -374,16 +591,16 @@ class GenericUIPadFragment(
             )
             syncDesktopTabStripStyles()
             syncStatusBarFromActiveDocument()
+            notifyMenuStateChanged()
         }
 
-        fileMenuButton.setOnClick {
+        onChromeLayoutSynced = {
+            syncPadThemeVisuals()
+            syncStatusBarVisibility()
+        }
+
+        newDocumentButton.setOnClick {
             requestNewTab()
-        }
-        editMenuButton.setOnClick {
-            toggleFindReplaceBar()
-        }
-        viewMenuButton.setOnClick {
-            toggleActiveDocumentMode()
         }
 
         headingSelect.onSelectionChanged = { selected ->
@@ -454,17 +671,13 @@ class GenericUIPadFragment(
         }
 
         wordWrapCheckBox.onCheckedChanged = { checked ->
-            updateSessionSettings(sessionSettings.copy(wordWrap = checked))
+            setWordWrapEnabled(checked)
         }
         spellCheckCheckBox.onCheckedChanged = { checked ->
-            updateSessionSettings(sessionSettings.copy(spellCheckEnabled = checked))
-            for (frag in tabFragmentsById.values) {
-                frag.setSpellCheck(checked)
-            }
+            setSpellCheckEnabled(checked)
         }
         statusBarCheckBox.onCheckedChanged = { checked ->
-            updateSessionSettings(sessionSettings.copy(showStatusBar = checked))
-            statusBar.isVisible = checked
+            setStatusBarVisible(checked)
         }
     }
 
@@ -473,7 +686,7 @@ class GenericUIPadFragment(
             PadDocument(
                 docId = "tab-is",
                 title = "is",
-                content = "is a lightweight cross-platform component note in Windows 11 Dark Mode.",
+                content = "is a lightweight cross-platform component note in Notepad.",
                 isModified = true
             ),
             PadDocument(
@@ -497,7 +710,7 @@ class GenericUIPadFragment(
             PadDocument(
                 docId = "tab-ive-cre",
                 title = "I've cre",
-                content = "I've created the multi-tab dark mode Notepad workspace with rich Markdown formatting.",
+                content = "I've created the multi-tab Notepad workspace with rich Markdown formatting.",
                 isModified = true
             ),
             PadDocument(
@@ -530,7 +743,9 @@ class GenericUIPadFragment(
         val tabFrag = PadDocumentTabFragment(
             initialDocument = initialDoc,
             initialSpellCheckEnabled = sessionSettings.spellCheckEnabled
-        )
+        ).apply {
+            setWordWrap(sessionSettings.wordWrap)
+        }
         documentsById[initialDoc.docId] = tabFrag.document
         tabFragmentsById[initialDoc.docId] = tabFrag
 
@@ -541,6 +756,7 @@ class GenericUIPadFragment(
             if (activeTabId == updatedDoc.docId) {
                 syncStatusBarFromDocument(updatedDoc)
             }
+            notifyMenuStateChanged()
         }
 
         return TabItemSpec(
@@ -548,10 +764,72 @@ class GenericUIPadFragment(
             title = initialDoc.title,
             subtitle = "${tabFrag.document.characterCount} chars",
             badgeText = if (initialDoc.isModified) "•" else null,
+            iconUrl = PAD_DOCUMENT_TAB_ICON_DATA_URL,
+            tintIconToTheme = true,
             closable = true,
             pinned = false,
             fragmentFactory = { tabFrag }
         )
+    }
+
+    /**
+     * Renames the document with [docId] to [newTitle], updating [documentsById],
+     * [PadDocumentTabFragment], the tab strip, compact title field, `pageTitle`, and host window title.
+     */
+    fun renameDocument(docId: String, newTitle: String): Boolean {
+        val trimmed = newTitle.trim()
+        if (trimmed.isEmpty()) return false
+        val existingDoc = documentsById[docId] ?: return false
+        val updatedDoc = existingDoc.copy(title = trimmed)
+        documentsById[docId] = updatedDoc
+        tabFragmentsById[docId]?.updateTitle(trimmed)
+        updateTabTitle(docId, trimmed)
+        if (activeTabId == docId) {
+            val windowTitle = "$trimmed - Notepad"
+            pageTitle = windowTitle
+            (hostingWindow ?: (application as? Application)?.mainWindow)?.setTitle(windowTitle)
+        }
+        notifyMenuStateChanged()
+        return true
+    }
+
+    /**
+     * Enables or disables word wrap across all open document tabs and persists [sessionSettings].
+     */
+    fun setWordWrapEnabled(enabled: Boolean) {
+        if (wordWrapCheckBox.isChecked != enabled) {
+            wordWrapCheckBox.isChecked = enabled
+        }
+        for (frag in tabFragmentsById.values) {
+            frag.setWordWrap(enabled)
+        }
+        updateSessionSettings(sessionSettings.copy(wordWrap = enabled))
+    }
+
+    /**
+     * Enables or disables spell-check identifier detection across all open tabs and persists [sessionSettings].
+     */
+    fun setSpellCheckEnabled(enabled: Boolean) {
+        if (spellCheckCheckBox.isChecked != enabled) {
+            spellCheckCheckBox.isChecked = enabled
+        }
+        for (frag in tabFragmentsById.values) {
+            frag.setSpellCheck(enabled)
+        }
+        updateSessionSettings(sessionSettings.copy(spellCheckEnabled = enabled))
+    }
+
+    /**
+     * Shows or hides the bottom status bar and persists [sessionSettings].
+     */
+    fun setStatusBarVisible(visible: Boolean) {
+        if (isCompactHybridChromeActive) {
+            statusBarExplicitlyEnabledInCompact = visible
+        }
+        if (statusBarCheckBox.isChecked != visible) {
+            statusBarCheckBox.isChecked = visible
+        }
+        updateSessionSettings(sessionSettings.copy(showStatusBar = visible))
     }
 
     /**
@@ -569,7 +847,6 @@ class GenericUIPadFragment(
      */
     fun toggleFindReplaceBar(): Boolean {
         findReplaceBar.isVisible = !findReplaceBar.isVisible
-        syncHeaderSlotHeight()
         return findReplaceBar.isVisible
     }
 
@@ -578,7 +855,6 @@ class GenericUIPadFragment(
      */
     fun toggleSettingsPanel(): Boolean {
         settingsPanel.isVisible = !settingsPanel.isVisible
-        syncHeaderSlotHeight()
         return settingsPanel.isVisible
     }
 
@@ -648,6 +924,17 @@ class GenericUIPadFragment(
     }
 
     /**
+     * Sets the active tab's [PadDocumentMode] to [mode].
+     */
+    fun setActiveDocumentMode(mode: PadDocumentMode): PadDocumentMode {
+        val frag = activeDocumentTabFragment ?: return PadDocumentMode.PLAIN_TEXT
+        frag.setDocumentMode(mode)
+        syncStatusBarFromActiveDocument()
+        notifyMenuStateChanged()
+        return mode
+    }
+
+    /**
      * Toggles the active tab between [PadDocumentMode.PLAIN_TEXT] and [PadDocumentMode.MARKDOWN].
      */
     fun toggleActiveDocumentMode(): PadDocumentMode {
@@ -657,9 +944,7 @@ class GenericUIPadFragment(
         } else {
             PadDocumentMode.PLAIN_TEXT
         }
-        frag.setDocumentMode(nextMode)
-        syncStatusBarFromActiveDocument()
-        return nextMode
+        return setActiveDocumentMode(nextMode)
     }
 
     /**
@@ -787,17 +1072,61 @@ class GenericUIPadFragment(
         wordWrapCheckBox.isChecked = loaded.wordWrap
         spellCheckCheckBox.isChecked = loaded.spellCheckEnabled
         statusBarCheckBox.isChecked = loaded.showStatusBar
-        statusBar.isVisible = loaded.showStatusBar
         for (frag in tabFragmentsById.values) {
+            frag.setWordWrap(loaded.wordWrap)
             frag.setSpellCheck(loaded.spellCheckEnabled)
         }
         if (loaded.activeTabId.isNotBlank() && tabs.any { it.tabId == loaded.activeTabId }) {
             selectTab(loaded.activeTabId)
         }
+        syncStatusBarVisibility()
         syncStatusBarFromActiveDocument()
+        notifyMenuStateChanged()
+    }
+
+    private fun isAppleBackend(): Boolean =
+        (resolveActiveFactory() ?: GenericUI.activeFactory)?.backendTarget?.isApple == true
+
+    private fun isAppleGlassChromeActive(): Boolean =
+        config.glassChromeOnApple && isAppleBackend()
+
+    private fun isDarkThemeActive(): Boolean {
+        val resolved = ((application as? Application) ?: Application.current)?.getResolvedTheme()
+            ?: SystemThemeDetector.resolveTheme(GenericUI.defaultThemeMode)
+        return resolved == ThemeMode.DARK
+    }
+
+    private fun syncPadThemeVisuals() {
+        val isDark = isDarkThemeActive()
+        val appleGlass = isAppleGlassChromeActive()
+        if (isDark) {
+            removeClass("pad-theme-light")
+            addClass("pad-theme-dark")
+        } else {
+            removeClass("pad-theme-dark")
+            addClass("pad-theme-light")
+        }
+        if (appleGlass) {
+            addClass("pad-apple-glass")
+            desktopChromeTray.style.backgroundColor = RgbaColor.TRANSPARENT
+            commandBar.style.backgroundColor = RgbaColor.TRANSPARENT
+        } else {
+            removeClass("pad-apple-glass")
+            desktopChromeTray.style.backgroundColor = RgbaColor.TRANSPARENT
+            commandBar.style.backgroundColor = null
+        }
+    }
+
+    private fun syncStatusBarVisibility() {
+        val compact = isCompactHybridChromeActive
+        if (!compact) {
+            statusBarExplicitlyEnabledInCompact = false
+        }
+        statusBar.isVisible = sessionSettings.showStatusBar && (!compact || statusBarExplicitlyEnabledInCompact)
     }
 
     private fun syncDesktopTabStripStyles() {
+        if (resolvedChromeStyle == TabbedChromeStyle.CHROMIUM) return
         for (child in desktopTabStripContainer.children) {
             if (child === newTabButton) {
                 newTabButton.type = BootstrapType.SECONDARY
@@ -826,13 +1155,6 @@ class GenericUIPadFragment(
         }
     }
 
-    private fun syncHeaderSlotHeight() {
-        var totalH = 76
-        if (findReplaceBar.isVisible) totalH += 40
-        if (settingsPanel.isVisible) totalH += 40
-        headerSlotContainer.style.height = CssLength.px(totalH)
-    }
-
     private fun syncStatusBarFromActiveDocument() {
         val doc = activeDocument ?: return
         syncStatusBarFromDocument(doc)
@@ -845,11 +1167,24 @@ class GenericUIPadFragment(
         zoomStatusLabel.text = doc.formattedZoomStatus
         lineEndingStatusLabel.text = doc.lineEnding.label
         encodingStatusLabel.text = doc.encoding
-        pageTitle = "${doc.title} - Notepad"
+        val windowTitle = "${doc.title} - Notepad"
+        pageTitle = windowTitle
+        (hostingWindow ?: (application as? Application)?.mainWindow)?.setTitle(windowTitle)
     }
 
     companion object {
         const val CHARGEN_TAB_ID: String = "tab-chargen"
+
+        private const val PAD_DOCUMENT_TAB_ICON_SVG: String =
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000000\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\">" +
+                "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/>" +
+                "<polyline points=\"14 2 14 8 20 8\"/>" +
+                "<line x1=\"8\" y1=\"13\" x2=\"16\" y2=\"13\"/>" +
+                "<line x1=\"8\" y1=\"17\" x2=\"13\" y2=\"17\"/>" +
+                "</svg>"
+
+        val PAD_DOCUMENT_TAB_ICON_DATA_URL: String =
+            DataUrlCodec.encodeUtf8Text(PAD_DOCUMENT_TAB_ICON_SVG, "image/svg+xml")
 
         /**
          * Exact 342-character content from the Windows 11 Notepad screenshot (`Ln 1, Col 343`, `342 characters`).

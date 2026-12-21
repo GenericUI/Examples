@@ -1,18 +1,177 @@
 package com.nexustools.genericui.examples.pad
 
+import com.nexustools.genericui.component.action.Button
+import com.nexustools.genericui.component.form.TextField
+import com.nexustools.genericui.component.fragment.Fragment
+import com.nexustools.genericui.component.fragment.helper.CompactChromePlacement
+import com.nexustools.genericui.component.fragment.helper.CompactPrimaryFieldMode
 import com.nexustools.genericui.component.fragment.helper.TabbedChromeMode
+import com.nexustools.genericui.component.fragment.helper.TabbedChromeStyle
+import com.nexustools.genericui.component.shell.CheckMenuItem
+import com.nexustools.genericui.component.shell.ContextMenu
+import com.nexustools.genericui.component.shell.Menu
+import com.nexustools.genericui.component.shell.MenuItem
 import com.nexustools.genericui.component.system.PreferenceStore
 import com.nexustools.genericui.core.AbstractComponent
+import com.nexustools.genericui.core.AbstractContainer
+import com.nexustools.genericui.core.GenericUI
+import com.nexustools.genericui.core.NativeFactory
+import com.nexustools.genericui.enums.form.TextFieldClearButtonMode
+import com.nexustools.genericui.enums.form.TextInputType
+import com.nexustools.genericui.enums.system.BackendTarget
 import com.nexustools.genericui.enums.ui.ThemeMode
 import com.nexustools.genericui.examples.pad.res.Resource
+import com.nexustools.genericui.geometry.Size
 import com.nexustools.genericui.image.ImageBuffer
+import com.nexustools.genericui.nativeimpl.shell.WindowNativeImpl
+import com.nexustools.genericui.style.css.CssLength
 import com.nexustools.genericui.tests.JestElectricNativeRegistry
 import com.nexustools.genericui.tests.JestElectricRunner
 import com.nexustools.genericui.tests.RoboNodeInteraction
+import com.nexustools.genericui.threading.GenericUiThreading
+import com.nexustools.genericui.window.TitleCapabilities
+import com.nexustools.genericui.window.WindowConfiguration
 import com.nexustools.knode.codecs.ReadableByteBuffer
 import com.nexustools.knode.codecs.WritableByteBuffer
 import com.nexustools.knode.jest.dsl.JestSuite
 import com.nexustools.knode.jest.dsl.JestSuiteNode
+
+private class PadTestWindowNativeImpl(
+    private val delegate: WindowNativeImpl<*>,
+    private var currentConfig: WindowConfiguration,
+    private val customTitleCapabilities: TitleCapabilities? = null
+) : WindowNativeImpl<Any?> by delegate {
+    private var resizeListener: ((WindowConfiguration) -> Unit)? = null
+
+    override fun getWindowSize(): Size = Size(currentConfig.widthPx, currentConfig.heightPx)
+
+    override fun getCurrentWindowConfiguration(): WindowConfiguration = currentConfig
+
+    override fun getTitleCapabilities(): TitleCapabilities =
+        customTitleCapabilities ?: delegate.getTitleCapabilities()
+
+    override fun setOnWindowResize(listener: ((WindowConfiguration) -> Unit)?) {
+        resizeListener = listener
+        delegate.setOnWindowResize(null)
+    }
+}
+
+private class PadTestTargetFactory(
+    private val delegate: NativeFactory,
+    override val backendTarget: BackendTarget,
+    private val customTitleCapabilities: TitleCapabilities? = null,
+    private val initialWindowConfiguration: WindowConfiguration? = null
+) : NativeFactory by delegate {
+    override val defaultTitleCapabilities: TitleCapabilities
+        get() = customTitleCapabilities ?: delegate.defaultTitleCapabilities
+
+    override val supportsWindowStatePersistence: Boolean
+        get() = !backendTarget.isMobile && delegate.supportsWindowStatePersistence
+
+    override val supportsMultipleWindows: Boolean
+        get() = !backendTarget.isMobile && delegate.supportsMultipleWindows
+
+    override fun unwrapHostFactory(): NativeFactory = delegate.unwrapHostFactory()
+
+    override fun createWindow(): WindowNativeImpl<*> {
+        val raw = delegate.createWindow()
+        val config = initialWindowConfiguration ?: return raw
+        return PadTestWindowNativeImpl(
+            delegate = raw,
+            currentConfig = config,
+            customTitleCapabilities = customTitleCapabilities
+        )
+    }
+}
+
+private fun runPadAppWithSimulatedTarget(
+    realFactory: NativeFactory,
+    store: PreferenceStore,
+    backendTarget: BackendTarget,
+    initialConfig: WindowConfiguration,
+    customTitleCapabilities: TitleCapabilities = TitleCapabilities(isSupported = false),
+    block: (app: GenericUIPadApp) -> Unit
+) {
+    val targetFactory = PadTestTargetFactory(
+        delegate = realFactory,
+        backendTarget = backendTarget,
+        customTitleCapabilities = customTitleCapabilities,
+        initialWindowConfiguration = initialConfig
+    )
+    try {
+        GenericUI.initialize(targetFactory)
+        val app = GenericUIPadApp(store)
+        try {
+            app.run(targetFactory)
+            GenericUiThreading.flushAllQueues()
+            block(app)
+        } finally {
+            app.dispose()
+            GenericUiThreading.flushAllQueues()
+        }
+    } finally {
+        GenericUI.initialize(realFactory)
+    }
+}
+
+private inline fun <reified T : AbstractComponent> findDescendants(root: AbstractContainer): List<T> {
+    val result = mutableListOf<T>()
+    val queue = ArrayDeque<AbstractContainer>()
+    queue.addLast(root)
+    while (queue.isNotEmpty()) {
+        val current = queue.removeFirst()
+        for (child in current.children) {
+            if (child is T) {
+                result.add(child)
+            }
+            if (child is AbstractContainer) {
+                queue.addLast(child)
+            }
+        }
+    }
+    return result
+}
+
+private fun collectCompactContextMenuLabels(menu: ContextMenu): List<String> {
+    val labels = mutableListOf<String>()
+    fun walkMenu(sub: Menu) {
+        if (sub.getLabel().isNotBlank()) {
+            labels.add(sub.getLabel())
+        }
+        for (child in sub.children) {
+            when (child) {
+                is MenuItem -> labels.add(child.getLabel())
+                is Menu -> walkMenu(child)
+            }
+        }
+    }
+    for (child in menu.children) {
+        when (child) {
+            is MenuItem -> labels.add(child.getLabel())
+            is Menu -> walkMenu(child)
+        }
+    }
+    return labels
+}
+
+private fun collectCompactContextMenuItems(menu: ContextMenu): List<MenuItem> {
+    val items = mutableListOf<MenuItem>()
+    fun walkMenu(sub: Menu) {
+        for (child in sub.children) {
+            when (child) {
+                is MenuItem -> items.add(child)
+                is Menu -> walkMenu(child)
+            }
+        }
+    }
+    for (child in menu.children) {
+        when (child) {
+            is MenuItem -> items.add(child)
+            is Menu -> walkMenu(child)
+        }
+    }
+    return items
+}
 
 private fun padNode(component: AbstractComponent, label: String = component.id ?: "pad-node"): RoboNodeInteraction =
     RoboNodeInteraction(component, JestElectricNativeRegistry.current(), label)
@@ -45,8 +204,20 @@ val genericUIPadSuite: JestSuiteNode = JestElectricRunner.suite(
 
             expect(controller.app.hasStyleSheet(Resource.style.styles)).toBe(true)
             expect(frag.hasClass("genericui-pad-root")).toBe(true)
-            expect(controller.app.mainWindow.getTitleBar()).toBeNotNull()
+            val titleBar = controller.app.mainWindow.getTitleBar()
+            expect(titleBar).toBeNotNull()
+            expect(titleBar?.embedMenuBar).toBe(true)
+            expect(titleBar?.showWindowTitle).toBe(false)
+            expect(titleBar?.showWindowIcon).toBe(false)
             expect(controller.app.mainWindow.getMenuBar()).toBeNotNull()
+            expect(frag.config.chromeMode).toBe(TabbedChromeMode.HYBRID)
+            expect(frag.config.chromeStyle).toBe(TabbedChromeStyle.CHROMIUM)
+            expect(frag.config.compactBarConfig.primaryField.mode).toBe(CompactPrimaryFieldMode.EDITABLE_TITLE)
+            expect(frag.currentTabNavbar === frag.desktopChromeTray).toBe(true)
+            expect(frag.commandBar.parent === frag.desktopChromeTray).toBe(true)
+            expect(frag.findReplaceBar.parent === frag.desktopChromeTray).toBe(true)
+            expect(frag.settingsPanel.parent === frag.desktopChromeTray).toBe(true)
+            expect(frag.headerSlotContainer.style.height).toBeNull()
 
             expect(frag.tabCount).toBe(6)
             expect(frag.tabs.map { it.title }).toEqual(
@@ -335,22 +506,41 @@ val genericUIPadSuite: JestSuiteNode = JestElectricRunner.suite(
             frag.onResize(1280, 800)
             if (!isAndroidRoboElectric) {
                 expect(frag.resolvedChromeMode).toBe(TabbedChromeMode.DESKTOP_BROWSER_TABS)
+                expect(frag.tabNavbarSlotContainer.isVisible).toBe(true)
+                expect(frag.statusBar.isVisible).toBe(true)
             }
 
             configurePlatformDisplay(widthPx = 390, heightPx = 844, densityDpi = 320, darkMode = true)
             frag.onResize(390, 844)
-            expect(frag.resolvedChromeMode).toBe(TabbedChromeMode.MOBILE_SWITCHER_PILL)
+            GenericUiThreading.flushAllQueues()
+            pumpMainLooper(16L)
+            expect(frag.resolvedChromeMode).toBe(TabbedChromeMode.HYBRID)
+            expect(frag.isCompactHybridChromeActive).toBe(true)
             expect(frag.isCompactMode).toBe(true)
+            expect(frag.compactChromeBarContainer.isVisible).toBe(true)
+            expect(frag.tabNavbarSlotContainer.isVisible).toBe(false)
+            expect(frag.statusBar.isVisible).toBe(false)
+            expect(frag.hasClass("pad-theme-dark")).toBe(true)
 
-            // Mobile pill toggles tab overview grid cleanly
-            padNode(frag.mobileTabSwitcherPillButton, "mobileTabSwitcherPillButton").performClick()
+            // Compact tab switcher toggles tab overview grid cleanly
+            padNode(frag.compactTabSelectorButton, "compactTabSelectorButton").performClick()
+            GenericUiThreading.flushAllQueues()
+            pumpMainLooper(16L)
             expect(frag.isMobileTabOverviewOpen).toBe(true)
-            padNode(frag.mobileTabSwitcherPillButton, "mobileTabSwitcherPillButton").performClick()
+            padNode(frag.compactTabSelectorButton, "compactTabSelectorButton").performClick()
+            GenericUiThreading.flushAllQueues()
+            pumpMainLooper(16L)
             expect(frag.isMobileTabOverviewOpen).toBe(false)
 
-            configurePlatformDisplay(widthPx = 800, heightPx = 390, densityDpi = 240, darkMode = false)
-            frag.onResize(800, 390)
+            configurePlatformDisplay(widthPx = 1180, heightPx = 760, densityDpi = 160, darkMode = false)
+            frag.onResize(1180, 760)
+            GenericUiThreading.flushAllQueues()
+            pumpMainLooper(16L)
             expect(app.getResolvedTheme()).toBe(ThemeMode.LIGHT)
+            expect(frag.hasClass("pad-theme-light")).toBe(true)
+            expect(frag.isCompactHybridChromeActive).toBe(false)
+            expect(frag.tabNavbarSlotContainer.isVisible).toBe(true)
+            expect(frag.statusBar.isVisible).toBe(true)
 
             controller.destroy()
         }
@@ -418,6 +608,160 @@ val genericUIPadSuite: JestSuiteNode = JestElectricRunner.suite(
             }
 
             controller.destroy()
+        }
+
+        it("collapses to iOS bottom Glass / Android top compact chrome, edits & cancels document title, and compresses MenuBar with live sync") {
+            val realFactory = GenericUI.activeFactory ?: run {
+                val probe = launchFragment { object : Fragment() {} }.apply { create() }
+                GenericUI.activeFactory!!.also { probe.destroy() }
+            }
+            val store = PreferenceStore.open("GenericUIPadJestTest_HybridCompact").apply { clear() }
+            try {
+                // iOS phone (390x844 @ 3x): bottom Liquid Glass compact bar, full-bleed editor, editable title & compressed menu
+                runPadAppWithSimulatedTarget(
+                    realFactory = realFactory,
+                    store = store,
+                    backendTarget = BackendTarget.IOS,
+                    initialConfig = WindowConfiguration(
+                        widthPx = 390,
+                        heightPx = 844,
+                        smallestScreenWidthDp = 390,
+                        densityScale = 3.0f,
+                        widthDp = 390,
+                        heightDp = 844
+                    )
+                ) { app ->
+                    val frag = app.fragment
+                    expect(frag.isCompactHybridChromeActive).toBe(true)
+                    expect(frag.resolvedCompactChromePlacement).toBe(CompactChromePlacement.BOTTOM)
+                    expect(frag.compactChromeBarContainer.isVisible).toBe(true)
+                    expect(frag.compactChromeBarContainer.isFloatingGlassChrome).toBe(true)
+                    expect(frag.tabNavbarSlotContainer.isVisible).toBe(false)
+                    expect(frag.statusBar.isVisible).toBe(false)
+
+                    val activeEditor = frag.activeDocumentTabFragment!!.editorTextArea
+                    expect(activeEditor.style.width).toEqual(CssLength.PERCENT_100)
+                    expect(activeEditor.style.flexGrow).toBe(1f)
+
+                    // Compact EDITABLE_TITLE field: verify configuration, Cancel revert, and Submit rename
+                    val compactTitleField = findDescendants<TextField>(frag.compactChromeBarContainer).firstOrNull()
+                    expect(compactTitleField).toBeNotNull()
+                    expect(compactTitleField!!.value).toBe("CharG")
+                    expect(compactTitleField.inputType).toBe(TextInputType.TITLE)
+                    expect(compactTitleField.clearButtonMode).toBe(TextFieldClearButtonMode.WHILE_EDITING)
+                    expect(compactTitleField.selectAllOnFocus).toBe(true)
+
+                    compactTitleField.isFocused = true
+                    compactTitleField.value = "Draft Unsaved Title"
+                    val cancelBtn = findDescendants<Button>(frag.compactChromeBarContainer).firstOrNull { btn ->
+                        btn.isVisible &&
+                            btn !== frag.compactTabSelectorButton &&
+                            btn !== frag.compactMenuBarButton
+                    }
+                    expect(cancelBtn).toBeNotNull()
+                    cancelBtn!!.triggerClick()
+                    GenericUiThreading.flushAllQueues()
+                    expect(compactTitleField.isFocused).toBe(false)
+                    expect(compactTitleField.value).toBe("CharG")
+                    expect(frag.activeDocument?.title).toBe("CharG")
+
+                    compactTitleField.isFocused = true
+                    compactTitleField.value = "Architecture Notes"
+                    compactTitleField.onSubmit?.invoke("Architecture Notes")
+                    GenericUiThreading.flushAllQueues()
+                    expect(frag.activeDocument?.title).toBe("Architecture Notes")
+                    expect(frag.tabs.first { it.tabId == frag.activeTabId }.title).toBe("Architecture Notes")
+                    expect(frag.activeDocumentTabFragment?.pageTitle).toBe("Architecture Notes - Notepad")
+                    expect(frag.pageTitle).toBe("Architecture Notes - Notepad")
+                    expect(app.mainWindow.getTitle()).toBe("Architecture Notes - Notepad")
+
+                    // Compressed 3-line MenuBar: verify segmented sections, omitted desktop-only items, and live toggle sync
+                    expect(frag.compactMenuBarButton.isVisible).toBe(true)
+                    val compactContextMenu = frag.compactMenuBarButton.primaryContextMenu
+                    expect(compactContextMenu).toBeNotNull()
+
+                    frag.compactMenuBarButton.triggerClick()
+                    GenericUiThreading.flushAllQueues()
+                    val labels = collectCompactContextMenuLabels(compactContextMenu!!)
+                    expect(labels).toContain("New Tab")
+                    expect(labels).toContain("Find / Replace")
+                    expect(labels).toContain("Word Wrap")
+                    expect(labels).toContain("Spell Check")
+                    expect(labels).toContain("Bold")
+                    expect(labels).toContain("Markdown Mode")
+                    expect(labels).toContain("Notepad Settings")
+
+                    expect(labels.contains("Exit")).toBe(false)
+                    expect(labels.contains("Save Session Settings")).toBe(false)
+                    expect(labels.contains("Zoom In")).toBe(false)
+                    expect(labels.contains("Zoom Out")).toBe(false)
+                    expect(labels.contains("Restore Default Zoom")).toBe(false)
+                    expect(labels.contains("Show Status Bar")).toBe(false)
+
+                    val compactItems = collectCompactContextMenuItems(compactContextMenu)
+                    val compactWordWrap = compactItems.first { it.getLabel() == "Word Wrap" } as CheckMenuItem
+                    val compactMarkdown = compactItems.first { it.getLabel() == "Markdown Mode" } as CheckMenuItem
+                    expect(compactWordWrap.isChecked()).toBe(true)
+                    expect(compactMarkdown.isChecked()).toBe(false)
+
+                    compactWordWrap.triggerClick()
+                    GenericUiThreading.flushAllQueues()
+                    expect(frag.sessionSettings.wordWrap).toBe(false)
+                    expect(frag.wordWrapCheckBox.isChecked).toBe(false)
+                    expect(app.wordWrapMenuItem.isChecked()).toBe(false)
+
+                    compactMarkdown.triggerClick()
+                    GenericUiThreading.flushAllQueues()
+                    expect(frag.activeDocument?.mode).toBe(PadDocumentMode.MARKDOWN)
+                    expect(app.markdownModeMenuItem.isChecked()).toBe(true)
+                    expect(frag.activeDocumentTabFragment?.markdownPreviewPane?.isVisible).toBe(true)
+                    compactContextMenu.hide()
+
+                    // Toggle spell check from settings panel and verify re-opened compact menu reflects live state
+                    frag.spellCheckCheckBox.performDefaultAction()
+                    expect(app.spellCheckMenuItem.isChecked()).toBe(false)
+                    frag.compactMenuBarButton.triggerClick()
+                    GenericUiThreading.flushAllQueues()
+                    val refreshedSpell = collectCompactContextMenuItems(compactContextMenu)
+                        .first { it.getLabel() == "Spell Check" } as CheckMenuItem
+                    expect(refreshedSpell.isChecked()).toBe(false)
+                    compactContextMenu.hide()
+                }
+
+                // Android phone (1080x2400 @ 2.625f): TOP compact bar with StatusBar hidden
+                runPadAppWithSimulatedTarget(
+                    realFactory = realFactory,
+                    store = store,
+                    backendTarget = BackendTarget.Android,
+                    initialConfig = WindowConfiguration(
+                        widthPx = 1080,
+                        heightPx = 2400,
+                        smallestScreenWidthDp = 411,
+                        densityScale = 2.625f
+                    ),
+                    customTitleCapabilities = TitleCapabilities(
+                        isSupported = false,
+                        supportsCustomTitleBar = false,
+                        supportsCustomComponents = false,
+                        titleBarRendersAsNavbar = true
+                    )
+                ) { app ->
+                    val frag = app.fragment
+                    expect(frag.isCompactHybridChromeActive).toBe(true)
+                    expect(frag.resolvedCompactChromePlacement).toBe(CompactChromePlacement.TOP)
+                    expect(frag.compactChromeBarContainer.isVisible).toBe(true)
+                    expect(frag.tabNavbarSlotContainer.isVisible).toBe(false)
+                    expect(frag.statusBar.isVisible).toBe(false)
+                }
+
+                // Standalone GenericUIPadFragment (mobile @MainAppFragment launch without GenericUIPadApp) retains MenuBar
+                val standaloneFrag = GenericUIPadFragment(store)
+                expect(standaloneFrag.getMenuBar()).toBeNotNull()
+                standaloneFrag.updateViewportSize(390, 844)
+                expect(standaloneFrag.compactMenuBarButton.isVisible).toBe(true)
+            } finally {
+                store.clear()
+            }
         }
     }
 }

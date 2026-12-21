@@ -1,5 +1,6 @@
 package com.nexustools.genericui.examples.browser
 
+import com.nexustools.genericui.component.action.Button
 import com.nexustools.genericui.component.action.styled.StyledButton
 import com.nexustools.genericui.component.form.styled.StyledTextField
 import com.nexustools.genericui.component.fragment.Fragment
@@ -27,6 +28,9 @@ import com.nexustools.genericui.core.GenericUI
 import com.nexustools.genericui.core.NativeFactory
 import com.nexustools.genericui.enums.bootstrap.BorderRadiusStyle
 import com.nexustools.genericui.enums.bootstrap.JustifyContent
+import com.nexustools.genericui.enums.css.CssBorderStyle
+import com.nexustools.genericui.enums.form.TextFieldClearButtonMode
+import com.nexustools.genericui.enums.form.TextInputType
 import com.nexustools.genericui.enums.system.BackendTarget
 import com.nexustools.genericui.enums.ui.GlassSurfaceStyle
 import com.nexustools.genericui.enums.ui.ThemeMode
@@ -45,6 +49,7 @@ import com.nexustools.genericui.style.color.RgbaColor
 import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.style.css.CssEdgeLengths
 import com.nexustools.genericui.style.css.CssLength
+import com.nexustools.genericui.style.css.CssShadowList
 import com.nexustools.genericui.tests.JestElectricRunner
 import com.nexustools.genericui.tests.JestElectricRunner.expect
 import com.nexustools.genericui.tests.RoboComponentTreeFinder
@@ -236,6 +241,18 @@ private fun clickAndFlush(component: AbstractComponent) {
     GenericUiThreading.flushAllQueues()
 }
 
+private fun findVisibleButtons(root: AbstractContainer): List<Button> {
+    val result = mutableListOf<Button>()
+    for (child in root.children) {
+        if (!child.isVisible) continue
+        when (child) {
+            is Button -> result.add(child)
+            is AbstractContainer -> result.addAll(findVisibleButtons(child))
+        }
+    }
+    return result
+}
+
 private fun assertNoForbiddenScreenshotContent(texts: Iterable<String>) {
     val forbiddenTerms = listOf(
         "T-Crypt",
@@ -324,6 +341,29 @@ val genericUIBrowserSuite: JestSuiteNode = JestElectricRunner.suite(
                 expect(frag.overflowButton === frag.browserMenuButton).toBe(true)
                 expect(frag.androidCompactOverflowButton.image != null).toBe(true)
                 expect(frag.iosCompactBackButton.image != null).toBe(true)
+
+                // URL inputType, clearButtonMode, selectAllOnFocus, borderless/shadowless omnibox field, and primaryContextMenu wiring
+                for (urlField in listOf(frag.omniboxField, frag.iosCompactUrlField, frag.androidCompactUrlField)) {
+                    expect(urlField.inputType).toBe(TextInputType.URL)
+                    expect(urlField.clearButtonMode).toBe(TextFieldClearButtonMode.WHILE_EDITING)
+                    expect(urlField.selectAllOnFocus).toBe(true)
+                    expect(urlField.style.borderStyle).toBe(CssBorderStyle.NONE)
+                    expect(urlField.style.borderRadius).toEqual(CssCornerRadii.ZERO)
+                    expect(urlField.style.boxShadow).toEqual(CssShadowList.NONE)
+                }
+                expect(frag.iosCompactUrlField.style.padding).toEqual(CssEdgeLengths.ZERO)
+                expect(frag.iosCompactPageMenuButton.primaryContextMenu === frag.browserOverflowMenu).toBe(true)
+                expect(frag.androidCompactOverflowButton.primaryContextMenu === frag.browserOverflowMenu).toBe(true)
+                expect(frag.browserOverflowMenu.onBeforeShow != null).toBe(true)
+
+                val glassProbe = StyledContainer()
+                val probePalette = BrowserChromiumTheme.resolvePalette(ThemeMode.LIGHT)
+                BrowserChromiumTheme.styleLiquidGlassUrlCapsule(glassProbe, probePalette, isApple = true, focused = true, useGlass = true)
+                expect(glassProbe.style.borderStyle).toBe(CssBorderStyle.NONE)
+                expect(glassProbe.style.borderWidth).toEqual(CssEdgeLengths.ZERO)
+                BrowserChromiumTheme.styleLiquidGlassUrlCapsule(glassProbe, probePalette, isApple = false, focused = true, useGlass = false)
+                expect(glassProbe.style.borderStyle).toBe(CssBorderStyle.SOLID)
+                expect(glassProbe.style.borderWidth).toEqual(CssEdgeLengths.px(2))
 
                 expect(frag.desktopToolbarRow.children).toEqual(
                     listOf(frag.navLeadingGroup, frag.omniboxGroup, frag.navTrailingGroup)
@@ -1058,7 +1098,11 @@ val genericUIBrowserSuite: JestSuiteNode = JestElectricRunner.suite(
                 expect(frag.compactTabSelectorButton.style.height).toEqual(CssLength.px(44))
                 expect(frag.compactTabSelectorButton.text).toBe("")
                 expect(frag.compactTabSelectorButton.image?.sourceUrl?.startsWith("data:image/svg+xml")).toBe(true)
-                val trailingSlot = frag.compactChromeBarContainer.children.last() as AbstractContainer
+                expect(frag.compactEditCancelButton.parent === frag.compactChromeBarContainer).toBe(true)
+                expect(frag.compactEditCancelButton.isVisible).toBe(false)
+                val trailingSlot = frag.compactChromeBarContainer.children
+                    .filterIsInstance<AbstractContainer>()
+                    .last()
                 expect(trailingSlot.isVisible).toBe(false)
                 expect(trailingSlot.children.isEmpty()).toBe(true)
 
@@ -1074,7 +1118,30 @@ val genericUIBrowserSuite: JestSuiteNode = JestElectricRunner.suite(
                 expect(frag.iosCompactUrlField.value).toBe("https://www.youtube.invalid/watch?v=genericui")
                 expect(frag.iosCompactPageMenuButton.isVisible).toBe(false)
                 expect(frag.iosCompactReloadButton.isVisible).toBe(false)
+                expect(frag.iosCompactUrlCapsule.style.borderStyle).toBe(CssBorderStyle.NONE)
+                expect(frag.iosCompactUrlCapsule.style.borderWidth).toEqual(CssEdgeLengths.ZERO)
+                expect(frag.iosCompactUrlCapsule.style.backgroundColor).toEqual(RgbaColor.TRANSPARENT)
+                expect(!frag.iosCompactBackButton.isVisible || frag.iosCompactBackButton.parent?.isVisible == false || frag.iosCompactBackButton.parent == null).toBe(true)
+                expect(!frag.compactTabSelectorButton.isVisible || frag.compactTabSelectorButton.parent == null).toBe(true)
 
+                val cancelBtn = findVisibleButtons(frag.compactChromeBarContainer).firstOrNull { btn ->
+                    btn !== frag.iosCompactBackButton &&
+                        btn !== frag.iosCompactPageMenuButton &&
+                        btn !== frag.iosCompactReloadButton &&
+                        btn !== frag.compactTabSelectorButton
+                }
+                expect(cancelBtn).toBeNotNull()
+                frag.iosCompactUrlField.setText("https://draft.example/ignored", notifyListener = true)
+                clickAndFlush(cancelBtn!!)
+                expect(frag.iosCompactUrlField.isFocused).toBe(false)
+                expect(frag.iosCompactUrlField.value).toBe("youtube.invalid")
+                expect(frag.iosCompactPageMenuButton.isVisible).toBe(true)
+                expect(frag.iosCompactReloadButton.isVisible).toBe(true)
+                expect(frag.iosCompactBackButton.isVisible && frag.iosCompactBackButton.parent?.isVisible != false).toBe(true)
+                expect(frag.compactTabSelectorButton.isVisible && frag.compactTabSelectorButton.parent === frag.compactChromeBarContainer).toBe(true)
+
+                frag.iosCompactUrlField.requestFocus()
+                expect(frag.iosCompactUrlField.isInputLayerVisible).toBe(true)
                 frag.iosCompactUrlField.clearFocus()
                 expect(frag.iosCompactUrlField.value).toBe("youtube.invalid")
                 expect(frag.iosCompactPageMenuButton.isVisible).toBe(true)

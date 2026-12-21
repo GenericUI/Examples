@@ -22,6 +22,7 @@
     min-height: 36px;
     padding: 4px 8px 0 8px;
     margin: 0;
+    overflow: visible;
   }
 
   .gui-tab-strip--chromium.gui-tab-strip--titlebar {
@@ -53,7 +54,6 @@
   }
 
   &.browser-apple-glass {
-    .gui-tab-navbar--chromium,
     .browser-bookmarks-bar {
       background-color: transparent;
     }
@@ -210,12 +210,20 @@
     height: 100%;
     background-color: transparent;
     border: none;
+    border-radius: 0;
+    box-shadow: none;
     padding: 0 4px;
     font-size: 13.5px;
+
+    &.browser-ios-compact-url-field {
+      padding: 0;
+    }
 
     .wysiwyg-field-input {
       background-color: transparent;
       border: none;
+      border-radius: 0;
+      box-shadow: none;
       outline: none;
       padding: 0;
       font-size: 13.5px;
@@ -381,6 +389,7 @@
   .browser-bookmarks-empty {
     color: #5f6368;
     font-size: 12px;
+    margin: 0;
   }
 
   .bookmark-bar-item {

@@ -51,6 +51,14 @@ genericui {
     backends {
         all()
     }
+    android {
+        manifest {
+            activityDefaults {
+                windowSoftInputMode = "adjustResize"
+                configChanges = "orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density"
+            }
+        }
+    }
     testing {
         enabled = true
         visualOnWindows = true

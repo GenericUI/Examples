@@ -36,6 +36,8 @@ import com.nexustools.genericui.enums.bootstrap.FlexWrap
 import com.nexustools.genericui.enums.bootstrap.FontWeight
 import com.nexustools.genericui.enums.bootstrap.JustifyContent
 import com.nexustools.genericui.enums.css.CssBorderStyle
+import com.nexustools.genericui.enums.form.TextFieldClearButtonMode
+import com.nexustools.genericui.enums.form.TextInputType
 import com.nexustools.genericui.enums.ui.GlassSurfaceStyle
 import com.nexustools.genericui.enums.ui.Placement
 import com.nexustools.genericui.enums.ui.ThemeMode
@@ -111,6 +113,9 @@ open class GenericUIBrowserFragment(
     private var lastStageEmptyVisible: Boolean? = null
     private var isSyncingUrlFocus: Boolean = false
     private var inFlightUrlDraft: String? = null
+    private var pendingChromeTransitionWasFocused: Boolean = false
+    private var pendingChromeTransitionDraft: String? = null
+    private var pendingMenuAnchor: AbstractComponent? = null
     private val urlSyntaxStyler: ChromiumUrlSyntaxStyler = ChromiumUrlSyntaxStyler { explicitThemeOverride }
     private val cacheClearScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val browserThemeChangeListener: (ThemeMode) -> Unit = {
@@ -222,6 +227,8 @@ open class GenericUIBrowserFragment(
     ).apply {
         id = "browser-omnibox"
         addClass("browser-omnibox-field")
+        inputType = TextInputType.URL
+        clearButtonMode = TextFieldClearButtonMode.WHILE_EDITING
         selectAllOnFocus = true
     }
     val bookmarkStarButton: StyledButton = StyledButton("☆", type = null, size = BootstrapSize.SM).apply {
@@ -257,6 +264,9 @@ open class GenericUIBrowserFragment(
         get() = browserMenuButton
     val browserOverflowMenu: ContextMenu = ContextMenu().apply {
         id = "browser-overflow-menu"
+        onBeforeShow = {
+            rebuildBrowserOverflowMenuForCurrentTab()
+        }
     }
 
     // --- Collapsed iOS Phone / Slide Over Floating Liquid Glass Capsules (3 Capsules) ---
@@ -285,6 +295,7 @@ open class GenericUIBrowserFragment(
         addClass("browser-ios-compact-menu-btn")
         tooltipText = "Page menu"
         setImage(IOS_PAGE_MENU_DATA_URL, tintToTheme = true)
+        primaryContextMenu = browserOverflowMenu
     }
 
     val iosCompactUrlField: WysiwygField = WysiwygField(
@@ -296,6 +307,8 @@ open class GenericUIBrowserFragment(
     ).apply {
         id = "browser-ios-compact-url"
         addClass("browser-omnibox-field", "browser-ios-compact-url-field")
+        inputType = TextInputType.URL
+        clearButtonMode = TextFieldClearButtonMode.WHILE_EDITING
         selectAllOnFocus = true
     }
 
@@ -369,6 +382,8 @@ open class GenericUIBrowserFragment(
     ).apply {
         id = "browser-android-compact-url"
         addClass("browser-omnibox-field", "browser-android-compact-url-field")
+        inputType = TextInputType.URL
+        clearButtonMode = TextFieldClearButtonMode.WHILE_EDITING
         selectAllOnFocus = true
     }
 
@@ -403,6 +418,7 @@ open class GenericUIBrowserFragment(
         addClass("browser-android-compact-icon-btn")
         tooltipText = "Customize and control GenericUIBrowser"
         setImage(ANDROID_OVERFLOW_DATA_URL, tintToTheme = true)
+        primaryContextMenu = browserOverflowMenu
     }
 
     // --- Bookmarks Bar ---
@@ -711,6 +727,8 @@ open class GenericUIBrowserFragment(
             ) {
                 handleHybridChromeTransition(isCompact, placement)
             } else {
+                pendingChromeTransitionWasFocused = false
+                pendingChromeTransitionDraft = null
                 syncCompactNavbarBinding()
                 syncResponsiveBrowserChrome()
             }
@@ -767,9 +785,6 @@ open class GenericUIBrowserFragment(
         iosCompactBackButton.setOnClick {
             navigateBackInActiveTab()
         }
-        iosCompactPageMenuButton.setOnClick {
-            openBrowserMenu(iosCompactPageMenuButton)
-        }
         iosCompactReloadButton.setOnClick {
             if (activeTabPageFragment?.isPageLoading == true) {
                 stopLoadingInActiveTab()
@@ -810,9 +825,6 @@ open class GenericUIBrowserFragment(
         androidCompactUrlField.onSubmit = { submitted ->
             inFlightUrlDraft = null
             navigateActiveTabTo(submitted)
-        }
-        androidCompactOverflowButton.setOnClick {
-            openBrowserMenu(androidCompactOverflowButton)
         }
 
         siteInfoPopover.onPermissionToggled = { originKey, permKey, allowed ->
@@ -938,6 +950,21 @@ open class GenericUIBrowserFragment(
         )
     }
 
+    /**
+     * Restores the active tab's URL display, blurs [iosCompactUrlField], and exits compact editing mode.
+     */
+    fun cancelIosCompactUrlEditing() {
+        inFlightUrlDraft = null
+        isSyncingUrlFocus = true
+        try {
+            iosCompactUrlField.value = resolveCompactDisplayHost(activeFullOmniboxText())
+            iosCompactUrlField.isFocused = false
+        } finally {
+            isSyncingUrlFocus = false
+        }
+        syncIosCompactCapsuleFocusState(false)
+    }
+
     private fun syncIosCompactCapsuleFocusState(focused: Boolean) {
         if (focused) {
             iosCompactUrlCapsule.addClass("browser-omnibox-focused")
@@ -953,13 +980,15 @@ open class GenericUIBrowserFragment(
             palette = palette,
             isApple = isAppleBackend(),
             focused = focused,
-            heightPx = 44
+            heightPx = 44,
+            useGlass = isAppleGlassChromeActive()
         )
         BrowserChromiumTheme.styleOmniboxField(
             field = iosCompactUrlField,
             palette = palette,
             fontSizePx = 15f,
-            centeredDisplay = !focused
+            centeredDisplay = !focused,
+            zeroPadding = true
         )
         if (!isSyncingUrlFocus) {
             isSyncingUrlFocus = true
@@ -979,6 +1008,7 @@ open class GenericUIBrowserFragment(
                 isSyncingUrlFocus = false
             }
         }
+        setCompactChromeEditing(focused, onCancel = { cancelIosCompactUrlEditing() })
     }
 
     private fun syncAndroidCompactPillFocusState(focused: Boolean) {
@@ -1099,17 +1129,48 @@ open class GenericUIBrowserFragment(
         )
     }
 
+    private fun resolveActiveBrowserMenuAnchor(): AbstractComponent {
+        pendingMenuAnchor?.let { return it }
+        val last = browserOverflowMenu.lastAnchor
+        if (last === iosCompactPageMenuButton || last === androidCompactOverflowButton || last === browserMenuButton) {
+            return last
+        }
+        return if (isCompactHybridChromeActive) {
+            if (resolvedCompactChromePlacement == CompactChromePlacement.BOTTOM) {
+                iosCompactPageMenuButton
+            } else {
+                androidCompactOverflowButton
+            }
+        } else {
+            browserMenuButton
+        }
+    }
+
+    /**
+     * Rebuilds [browserOverflowMenu] for the current active tab state.
+     */
+    fun rebuildBrowserOverflowMenuForCurrentTab(
+        anchor: AbstractComponent = resolveActiveBrowserMenuAnchor()
+    ) {
+        buildBrowserOverflowMenu(anchor)
+    }
+
     /**
      * Rebuilds [browserOverflowMenu] with current browser state and opens it below [anchor].
      */
     fun openBrowserMenu(anchor: AbstractComponent = browserMenuButton) {
-        buildBrowserOverflowMenu(anchor)
-        val anchorY = anchor.bounds.height.takeIf { it > 0 } ?: 30
-        val hasFactory = anchor.resolveActiveFactory() != null ||
-            browserOverflowMenu.resolveActiveFactory() != null ||
-            GenericUI.activeFactory != null
-        if (hasFactory) {
-            browserOverflowMenu.showAt(anchor, 0, anchorY)
+        pendingMenuAnchor = anchor
+        try {
+            rebuildBrowserOverflowMenuForCurrentTab(anchor)
+            val anchorY = anchor.bounds.height.takeIf { it > 0 } ?: 30
+            val hasFactory = anchor.resolveActiveFactory() != null ||
+                browserOverflowMenu.resolveActiveFactory() != null ||
+                GenericUI.activeFactory != null
+            if (hasFactory) {
+                browserOverflowMenu.showAt(anchor, 0, anchorY)
+            }
+        } finally {
+            pendingMenuAnchor = null
         }
     }
 
@@ -1639,6 +1700,7 @@ open class GenericUIBrowserFragment(
                     style.apply {
                         color = palette.textSecondary
                         fontSize = CssLength.px(12)
+                        margin = CssEdgeLengths.ZERO
                     }
                 }
             )
@@ -1743,17 +1805,35 @@ open class GenericUIBrowserFragment(
         )
     }
 
+    override fun onBeforeChromeLayoutSync() {
+        val focused = omniboxField.isFocused || iosCompactUrlField.isFocused || androidCompactUrlField.isFocused
+        pendingChromeTransitionWasFocused = focused
+        pendingChromeTransitionDraft = if (focused) {
+            inFlightUrlDraft ?: when {
+                omniboxField.isFocused -> omniboxField.value
+                iosCompactUrlField.isFocused -> iosCompactUrlField.value
+                androidCompactUrlField.isFocused -> androidCompactUrlField.value
+                else -> null
+            }
+        } else {
+            null
+        }
+    }
+
     private fun handleHybridChromeTransition(
         isCompactHybrid: Boolean,
         placement: CompactChromePlacement
     ) {
-        val wasFocused = omniboxField.isFocused || iosCompactUrlField.isFocused || androidCompactUrlField.isFocused
-        val draft = inFlightUrlDraft ?: when {
+        val wasFocused = pendingChromeTransitionWasFocused ||
+            omniboxField.isFocused || iosCompactUrlField.isFocused || androidCompactUrlField.isFocused
+        val draft = pendingChromeTransitionDraft ?: inFlightUrlDraft ?: when {
             omniboxField.isFocused -> omniboxField.value
             iosCompactUrlField.isFocused -> iosCompactUrlField.value
             androidCompactUrlField.isFocused -> androidCompactUrlField.value
             else -> null
         }
+        pendingChromeTransitionWasFocused = false
+        pendingChromeTransitionDraft = null
 
         syncCompactNavbarBinding()
         syncBrowserThemeVisuals()
@@ -1782,8 +1862,10 @@ open class GenericUIBrowserFragment(
             if (isCompactHybrid && placement == CompactChromePlacement.BOTTOM) {
                 syncIosCompactCapsuleFocusState(true)
             } else if (isCompactHybrid) {
+                setCompactChromeEditing(false)
                 syncAndroidCompactPillFocusState(true)
             } else {
+                setCompactChromeEditing(false)
                 syncOmniboxPillFocusState(omniboxPill, true)
             }
         }
@@ -1836,13 +1918,15 @@ open class GenericUIBrowserFragment(
             palette = palette,
             isApple = isApple,
             focused = iosCompactUrlField.isFocused,
-            heightPx = 44
+            heightPx = 44,
+            useGlass = appleGlass
         )
         BrowserChromiumTheme.styleOmniboxField(
             field = iosCompactUrlField,
             palette = palette,
             fontSizePx = 15f,
-            centeredDisplay = !iosCompactUrlField.isFocused
+            centeredDisplay = !iosCompactUrlField.isFocused,
+            zeroPadding = true
         )
         BrowserChromiumTheme.styleCircleIconButton(iosCompactPageMenuButton, palette, sizePx = 28, fontSizePx = 14f)
         BrowserChromiumTheme.styleCircleIconButton(iosCompactReloadButton, palette, sizePx = 28, fontSizePx = 14f)

@@ -20,6 +20,7 @@ import com.nexustools.genericui.style.color.RgbaColor
 import com.nexustools.genericui.style.css.CssCornerRadii
 import com.nexustools.genericui.style.css.CssEdgeLengths
 import com.nexustools.genericui.style.css.CssLength
+import com.nexustools.genericui.style.css.CssShadowList
 import com.nexustools.genericui.style.theme.SystemThemeDetector
 
 /**
@@ -158,22 +159,31 @@ internal object BrowserChromiumTheme {
         palette: Palette,
         fontSizePx: Float = 13.5f,
         centeredDisplay: Boolean = false,
-        ellipsisUnfocused: Boolean = false
+        ellipsisUnfocused: Boolean = false,
+        zeroPadding: Boolean = false
     ) {
         field.style.apply {
             backgroundColor = RgbaColor.TRANSPARENT
             color = palette.textPrimary
-            setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
+            setBorder(CssLength.px(0f), CssBorderStyle.NONE, RgbaColor(0, 0, 0, 0))
+            borderRadius = CssCornerRadii.ZERO
+            boxShadow = CssShadowList.NONE
+            outlineWidth = CssLength.ZERO
+            outlineStyle = CssBorderStyle.NONE
             fontSize = CssLength.px(fontSizePx)
             height = CssLength.PERCENT_100
             minWidth = CssLength.ZERO
             flexGrow = 1f
-            padding = CssEdgeLengths.px(0, 4, 0, 4)
+            padding = if (zeroPadding) CssEdgeLengths.ZERO else CssEdgeLengths.px(0, 4, 0, 4)
         }
         field.inputField.style.apply {
             backgroundColor = RgbaColor.TRANSPARENT
             color = palette.textPrimary
-            setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
+            setBorder(CssLength.px(0f), CssBorderStyle.NONE, RgbaColor(0, 0, 0, 0))
+            borderRadius = CssCornerRadii.ZERO
+            boxShadow = CssShadowList.NONE
+            outlineWidth = CssLength.ZERO
+            outlineStyle = CssBorderStyle.NONE
             fontSize = CssLength.px(fontSizePx)
             padding = CssEdgeLengths.ZERO
         }
@@ -233,21 +243,22 @@ internal object BrowserChromiumTheme {
         palette: Palette,
         isApple: Boolean,
         focused: Boolean = false,
-        heightPx: Int = 44
+        heightPx: Int = 44,
+        useGlass: Boolean = isApple
     ) {
         capsule.bootstrap.display = DisplayMode.FLEX
         capsule.bootstrap.borderRadius = BorderRadiusStyle.PILL
-        capsule.glassSurfaceStyle = GlassSurfaceStyle.REGULAR
-        capsule.glassSurfaceCornerRadiusPx = 999f
-        capsule.isFloatingGlassChrome = true
+        capsule.glassSurfaceStyle = if (useGlass) GlassSurfaceStyle.REGULAR else GlassSurfaceStyle.NONE
+        capsule.glassSurfaceCornerRadiusPx = if (useGlass) 999f else null
+        capsule.isFloatingGlassChrome = useGlass
         capsule.style.apply {
             backgroundColor = when {
-                isApple -> RgbaColor.TRANSPARENT
+                useGlass -> RgbaColor.TRANSPARENT
                 focused -> palette.omniboxFocusSurface
                 else -> palette.omniboxSurface
             }
             color = palette.textPrimary
-            if (isApple && !focused) {
+            if (useGlass) {
                 setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
             } else {
                 setBorder(

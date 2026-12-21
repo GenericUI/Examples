@@ -1,6 +1,6 @@
 package com.nexustools.genericui.examples.pad
 
-import com.nexustools.genericui.component.form.TextArea
+import com.nexustools.genericui.component.form.styled.StyledTextArea
 import com.nexustools.genericui.component.fragment.AppFragment
 import com.nexustools.genericui.component.fragment.Fragment
 import com.nexustools.genericui.component.layout.HStack
@@ -11,6 +11,11 @@ import com.nexustools.genericui.component.typography.MarkdownView
 import com.nexustools.genericui.enums.bootstrap.BootstrapType
 import com.nexustools.genericui.enums.bootstrap.FlexWrap
 import com.nexustools.genericui.enums.bootstrap.SpacingScale
+import com.nexustools.genericui.enums.css.CssBorderStyle
+import com.nexustools.genericui.enums.css.CssWhiteSpace
+import com.nexustools.genericui.style.color.RgbaColor
+import com.nexustools.genericui.style.css.CssCornerRadii
+import com.nexustools.genericui.style.css.CssEdgeLengths
 import com.nexustools.genericui.style.css.CssLength
 
 /**
@@ -55,14 +60,22 @@ class PadDocumentTabFragment(
     /** Callback notified whenever [document] content, mode, cursor, or zoom state changes. */
     var onDocumentChanged: ((PadDocument) -> Unit)? = null
 
-    /** Primary multi-line text editor surface (`#1C1C1F`). */
-    val editorTextArea: TextArea = TextArea(
+    /** Primary multi-line text editor surface supporting Light and Dark themes. */
+    val editorTextArea: StyledTextArea = StyledTextArea(
         value = document.content,
         placeholder = "Type text or Markdown...",
         rows = 16
     ).apply {
         id = "pad-editor-${document.docId}"
         addClass("pad-editor-textarea")
+        style.apply {
+            width = CssLength.PERCENT_100
+            flexGrow = 1f
+            minHeight = CssLength.ZERO
+            setBorder(CssLength.ZERO, CssBorderStyle.NONE, RgbaColor.TRANSPARENT)
+            borderRadius = CssCornerRadii.ZERO
+            padding = CssEdgeLengths.px(16, 18, 16, 18)
+        }
     }
 
     /** Spell-check findings bar highlighting technical identifiers with red wavy underlines. */
@@ -81,15 +94,34 @@ class PadDocumentTabFragment(
     val markdownPreviewPane: MarkdownView = MarkdownView(markdown = document.content).apply {
         addClass("pad-markdown-preview")
         isVisible = (document.mode == PadDocumentMode.MARKDOWN)
+        style.apply {
+            width = CssLength.PERCENT_100
+            maxHeight = CssLength.px(260)
+            flexShrink = 0f
+        }
     }
 
     init {
         addClass("pad-tab-fragment")
         routeKey = document.docId
         pageTitle = "${document.title} - Notepad"
+        style.apply {
+            width = CssLength.PERCENT_100
+            height = CssLength.PERCENT_100
+            flexGrow = 1f
+            minHeight = CssLength.ZERO
+            padding = CssEdgeLengths.ZERO
+        }
 
-        val rootStack = VStack(gap = SpacingScale.S2)
-        rootStack.addChild(editorTextArea)
+        val rootStack = VStack(gapPx = 0).apply {
+            style.apply {
+                width = CssLength.PERCENT_100
+                height = CssLength.PERCENT_100
+                flexGrow = 1f
+                minHeight = CssLength.ZERO
+            }
+        }
+        rootStack.addChild(editorTextArea, weight = 1f)
         rootStack.addChild(spellCheckBar)
         rootStack.addChild(markdownPreviewPane)
         addChild(rootStack)
@@ -166,6 +198,24 @@ class PadDocumentTabFragment(
     fun setLineEnding(lineEnding: PadLineEnding) {
         document = document.copy(lineEnding = lineEnding)
         onDocumentChanged?.invoke(document)
+    }
+
+    /**
+     * Updates the document title in place and notifies listeners.
+     */
+    fun updateTitle(newTitle: String) {
+        val trimmed = newTitle.trim()
+        if (trimmed.isEmpty() || document.title == trimmed) return
+        document = document.copy(title = trimmed)
+        pageTitle = "$trimmed - Notepad"
+        onDocumentChanged?.invoke(document)
+    }
+
+    /**
+     * Enables or disables word wrapping in [editorTextArea].
+     */
+    fun setWordWrap(enabled: Boolean) {
+        editorTextArea.style.whiteSpace = if (enabled) CssWhiteSpace.PRE_WRAP else CssWhiteSpace.PRE
     }
 
     /**
