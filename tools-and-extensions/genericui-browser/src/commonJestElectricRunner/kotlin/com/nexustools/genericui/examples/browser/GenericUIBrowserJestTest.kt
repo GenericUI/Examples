@@ -310,7 +310,7 @@ val genericUIBrowserSuite: JestSuiteNode = JestElectricRunner.suite(
                 expect(appTitleBar.embedMenuBar).toBe(false)
                 expect(appTitleBar.showWindowTitle).toBe(false)
                 expect(appTitleBar.iconPath).toBeNull()
-                expect(appTitleBar.heightPx).toBeNull()
+                expect(appTitleBar.heightPx).toBe(if (frag.isEmbeddedInTitleBar) 44 else null)
                 expect(frag.config.showTitleBarWindowIcon).toBe(false)
                 expect(controller.app.mainWindow.getMenuBar()).toBeNull()
                 expect(frag.getMenuBar()).toBeNull()
@@ -1291,7 +1291,8 @@ val genericUIBrowserSuite: JestSuiteNode = JestElectricRunner.suite(
                 expect(frag.tabNavbarSlotContainer.isVisible).toBe(true)
                 expect(frag.tabNavbarSlotContainer.glassSurfaceStyle).toBe(GlassSurfaceStyle.REGULAR)
                 expect(frag.tabNavbarSlotContainer.isFloatingGlassChrome).toBe(true)
-                expect(frag.tabNavbarSlotContainer.style.backgroundColor).toEqual(RgbaColor.TRANSPARENT)
+                val expectedGlassBg = if (BrowserChromiumTheme.isDarkTheme()) RgbaColor(255, 255, 255, 38) else RgbaColor(255, 255, 255, 176)
+                expect(frag.tabNavbarSlotContainer.style.backgroundColor).toEqual(expectedGlassBg)
                 expect(frag.desktopToolbarRow.style.backgroundColor).toEqual(RgbaColor.TRANSPARENT)
 
                 // Narrow Slide Over (320dp at 2x) collapses to iOS bottom 3-capsule Liquid Glass
@@ -1330,7 +1331,8 @@ val genericUIBrowserSuite: JestSuiteNode = JestElectricRunner.suite(
                 expect(frag.hasClass("browser-apple-glass")).toBe(true)
                 expect(frag.tabNavbarSlotContainer.glassSurfaceStyle).toBe(GlassSurfaceStyle.REGULAR)
                 expect(frag.tabNavbarSlotContainer.isFloatingGlassChrome).toBe(true)
-                expect(frag.tabNavbarSlotContainer.style.backgroundColor).toEqual(RgbaColor.TRANSPARENT)
+                val expectedGlassBg = if (BrowserChromiumTheme.isDarkTheme()) RgbaColor(255, 255, 255, 38) else RgbaColor(255, 255, 255, 176)
+                expect(frag.tabNavbarSlotContainer.style.backgroundColor).toEqual(expectedGlassBg)
                 expect(frag.desktopToolbarRow.style.backgroundColor).toEqual(RgbaColor.TRANSPARENT)
                 expect(frag.bookmarksBarRow.isVisible).toBe(true)
                 expect(frag.bookmarksBarRow.isFloatingGlassChrome).toBe(true)
